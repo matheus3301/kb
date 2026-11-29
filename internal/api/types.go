@@ -155,8 +155,14 @@ type ReadResult struct {
 	Diagnostics []Diagnostic `json:"diagnostics,omitempty"`
 }
 
+const (
+	ContextStrict  = "strict"
+	ContextLexical = "lexical"
+)
+
 type ContextRequest struct {
 	Query        string  `json:"query"`
+	Retrieval    string  `json:"retrieval,omitempty"`
 	Filters      Filters `json:"filters,omitempty"`
 	MaxTokens    int     `json:"max_tokens,omitempty"`
 	MaxBytes     int     `json:"max_bytes,omitempty"`
@@ -171,14 +177,32 @@ type ContextSource struct {
 	LineEnd   int    `json:"line_end"`
 }
 
+// ContextCandidate is a discovery lead, not a citation or source excerpt.
+type ContextCandidate struct {
+	Path          string   `json:"path"`
+	Revision      string   `json:"revision"`
+	MatchedTerms  []string `json:"matched_terms"`
+	Status        string   `json:"status,omitempty"`
+	Trust         string   `json:"trust"`
+	Stale         bool     `json:"stale"`
+	BasisOutdated bool     `json:"basis_outdated"`
+}
+
+type ContextDiscovery struct {
+	Candidates       []ContextCandidate `json:"candidates"`
+	TermLimitReached bool               `json:"term_limit_reached"`
+	Degraded         bool               `json:"degraded"`
+}
+
 type ContextResult struct {
-	Text            string          `json:"text"`
-	Sources         []ContextSource `json:"sources"`
-	EstimatedTokens int             `json:"estimated_tokens"`
-	Estimator       string          `json:"estimator"`
-	Truncated       bool            `json:"truncated"`
-	Omitted         int             `json:"omitted"`
-	Generation      string          `json:"generation"`
+	Text            string            `json:"text"`
+	Sources         []ContextSource   `json:"sources"`
+	EstimatedTokens int               `json:"estimated_tokens"`
+	Estimator       string            `json:"estimator"`
+	Truncated       bool              `json:"truncated"`
+	Omitted         int               `json:"omitted"`
+	Generation      string            `json:"generation"`
+	Discovery       *ContextDiscovery `json:"discovery,omitempty"`
 }
 
 type Status struct {

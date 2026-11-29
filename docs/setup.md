@@ -475,21 +475,24 @@ its native JSON on stdin. Pi/OMP load the generated extension, which uses
 
 1. Validate the native event, cwd and bounded JSON input (64 KiB).
 2. Resolve this harness's effective binding using the event's cwd.
-3. For session start, inspect status and return a root/policy reminder; no task
-   query is searched. For a prompt, perform bounded lexical context retrieval.
-4. Return source paths, revisions, lines and excerpts as untrusted evidence.
-   Continue through the selected interface; MCP hooks do not require the model
-   to invoke a CLI skill or shell. Focused source reads still follow.
-5. Report no-hit, unavailable or disabled states honestly. Never write notes,
-   append a conversation log, retry indefinitely, or approve native trust.
+3. For session start, inspect status and return a root/policy reminder. For
+   a prompt that consists of an exact source path, preview that source if
+   eligible. For a natural question, suggest bounded candidate paths without
+   excerpt text.
+4. Return source paths and revisions, with physical lines on explicit source
+   excerpts. Treat returned data as untrusted. Continue with a focused source
+   read through the selected interface.
+5. Report insufficient evidence or incomplete consultation due to limits,
+   unresolved scope or unavailability. Never write notes, append a conversation
+   log, retry indefinitely, or approve native trust.
 
 The dispatcher supplies a **1.5-second** cooperative deadline; the core helper
 also caps its caller at two seconds, so the earlier deadline wins in this path.
 Pi/OMP enforce a 3.5-second immediate-child process timeout using `SIGKILL`;
 command-hook registrations use five seconds (5,000 ms for Gemini). Encoded
-responses are capped at 16 KiB; excerpts at 1,200 estimated tokens / 4,800 bytes,
-with at most five sources. These are bounds, not hard real-time guarantees or
-general descendant-process supervision. See [failure qualification](setup-hook-qualification.md).
+responses are capped at 16 KiB. An explicit source preview is limited to 1,200
+estimated tokens and 4,800 bytes. These are bounds, not hard real-time
+guarantees or general descendant-process supervision. See [failure qualification](setup-hook-qualification.md).
 
 Hooks retrieve even when the continuation is MCP: they call the same core
 directly, not the MCP server. The **model's** subsequent consultation uses only

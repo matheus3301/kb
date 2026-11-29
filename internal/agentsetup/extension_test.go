@@ -34,7 +34,7 @@ func TestNativeExtensionProcessFailures(t *testing.T) {
 			case "oversized":
 				helper += "console.log(JSON.stringify({context:'x'.repeat(20000)}));\n"
 			case "no-hit":
-				helper += "console.log(JSON.stringify({context:'No lexical matches. This does not establish absence.'}));\n"
+				helper += "console.log(JSON.stringify({context:'Consultation outcome: insufficient evidence.'}));\n"
 			case "disabled":
 				helper += "console.log(JSON.stringify({context:''}));\n"
 			}
@@ -102,10 +102,10 @@ console.log(JSON.stringify({content:result?.message?.content ?? '', suppressed:r
 					t.Fatal("opted-out wrapper emitted a prompt or session message", result)
 				}
 			} else if scenario == "no-hit" {
-				if !strings.Contains(result.Content, "No lexical matches") || strings.Contains(result.Content, "unavailable") {
+				if !strings.Contains(result.Content, "insufficient evidence") || strings.Contains(result.Content, "unavailable") {
 					t.Fatal("empty retrieval was misreported as infrastructure failure", result)
 				}
-			} else if !strings.Contains(result.Content, "KB hook unavailable") || strings.Contains(result.Content, "FALSE_SUCCESS") {
+			} else if !strings.Contains(result.Content, "Consultation outcome: incomplete") || !strings.Contains(result.Content, "KB hook unavailable") || strings.Contains(result.Content, "FALSE_SUCCESS") {
 				t.Fatal("failure claimed successful consultation", result)
 			}
 			if scenario == "timeout" && (result.Elapsed < 3000 || result.Elapsed > 6500) {

@@ -192,9 +192,9 @@ func TestSetupHookMCPUsesNativeContextWithoutSkill(t *testing.T) {
 		t.Fatal(e)
 	}
 	var out, stderr bytes.Buffer
-	input := `{"cwd":"` + f.project + `","hook_event_name":"UserPromptSubmit","prompt":"alpha"}`
+	input := `{"cwd":"` + f.project + `","hook_event_name":"UserPromptSubmit","prompt":"alpha.md"}`
 	code = Run(context.Background(), []string{"setup", "hook", "--agent", "claude", "--event", "UserPromptSubmit"}, strings.NewReader(input), &out, &stderr, f.deps)
-	if code != 0 || !strings.Contains(out.String(), "alpha.md") || strings.Contains(out.String(), "--read-only") || strings.Contains(out.String(), "SKILL.md") {
+	if code != 0 || !strings.Contains(out.String(), "alpha.md") || !strings.Contains(out.String(), "synthetic MCP hook marker") || strings.Contains(out.String(), "--read-only") || strings.Contains(out.String(), "SKILL.md") {
 		t.Fatal("MCP hook was reminder-only or required CLI/skill", code, out.String(), stderr.String())
 	}
 }
