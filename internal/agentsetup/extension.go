@@ -12,7 +12,7 @@ const nativeExtensionSource = `import { execFile } from "node:child_process";
 
 const executable = __EXECUTABLE__;
 const agent = __AGENT__;
-const unavailable = "KB hook unavailable; resolve the current binding and consult manually. Do not claim consultation succeeded.";
+const unavailable = "Consultation outcome: incomplete. KB hook unavailable. Resolve the current binding and consult manually.";
 
 function retrieve(event, ctx, prompt = "") {
   const payload = JSON.stringify({ hook_event_name: event, cwd: ctx.cwd, prompt });

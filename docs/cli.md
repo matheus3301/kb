@@ -166,6 +166,7 @@ kb read 03_Resources/decisions.md --include-links
 kb read 03_Resources/decisions.md --section "Project decisions"
 kb read 03_Resources/decisions.md --line-start 1 --line-end 5 --raw
 kb context "project decisions" --max-tokens 1000 --max-bytes 16384 --include-links
+kb context "Which timeout applies to the client handshake?" --prefix projects/example --retrieval lexical
 kb links 03_Resources/decisions.md --direction both
 ```
 
@@ -177,10 +178,18 @@ still returns an envelope. The current response carries Markdown source in
 `data.markdown` and its exact `data.note.revision`; it is not rendered HTML.
 
 `context QUERY` accepts the shared filters and `--max-tokens`, `--max-bytes`,
-`--include-links`. It does not accept `--limit`, `--cursor`, or `--literal`.
+`--include-links`, and `--retrieval`. It does not accept `--limit`, `--cursor`,
+or `--literal`. Default `strict` requires every distinct lexical query term.
 Inspect `text`, `sources` (paths, revisions, headings, lines), `estimated_tokens`,
 `estimator`, `truncated`, and `omitted`. Token counts are estimates. Preserve
 citations and report omissions when using excerpts to answer.
+
+Explicit `--retrieval lexical` returns up to three candidate paths in
+`data.discovery.candidates` with no excerpts. Use `read` to confirm scope,
+qualifiers, currency, and whether a candidate supports the answer. Keep the
+same project prefix. `truncated` marks incomplete discovery due to the term,
+candidate, or byte limit. `discovery.degraded` marks incomplete inventory.
+Lexical discovery does not accept `--include-links`.
 
 `links PATH --direction both|incoming|outgoing` inspects resolved and unresolved
 references. `read --include-links` provides a bounded incoming/outgoing

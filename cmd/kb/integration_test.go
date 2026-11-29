@@ -133,6 +133,65 @@ func TestRealProviderCLIAndMCPParity(t *testing.T) {
 	}
 }
 
+func TestContextDiscoveryCLIAndMCPParity(t *testing.T) {
+	root := realFixture(t)
+	cs, cleanup := realSession(t, root, true, nil)
+	defer cleanup()
+	query := "Where is synthetic comparison documented?"
+	baseArgs := []string{"--root", root, "context", query, "--prefix", "03_Resources/nested"}
+	for _, tc := range []struct {
+		name, request string
+		flags         []string
+		lexical       bool
+		truncated     bool
+	}{
+		{"default", `{"query":"Where is synthetic comparison documented?","filters":{"prefix":"03_Resources/nested"}}`, nil, false, false},
+		{"explicit strict", `{"query":"Where is synthetic comparison documented?","filters":{"prefix":"03_Resources/nested"},"retrieval":"strict"}`, []string{"--retrieval", "strict"}, false, false},
+		{"opt-in", `{"query":"Where is synthetic comparison documented?","filters":{"prefix":"03_Resources/nested"},"retrieval":"lexical"}`, []string{"--retrieval", "lexical"}, true, false},
+		{"budget", `{"query":"Where is synthetic comparison documented?","filters":{"prefix":"03_Resources/nested"},"retrieval":"lexical","max_bytes":4}`, []string{"--retrieval", "lexical", "--max-bytes", "4"}, true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			code, cli := invoke(t, append(baseArgs, tc.flags...), "")
+			mcp := protocolCall(t, cs, "context", tc.request)
+			if code != 0 || !reflect.DeepEqual(cli, mcp) {
+				t.Fatalf("context parity failed, exit %d: CLI=%#v MCP=%#v", code, cli, mcp)
+			}
+			data := cli["data"].(map[string]any)
+			if data["text"] != "" || len(data["sources"].([]any)) != 0 || data["truncated"] != tc.truncated {
+				t.Fatalf("natural question unexpectedly produced excerpts or wrong truncation: %#v", data)
+			}
+			discovery, ok := data["discovery"].(map[string]any)
+			if ok != tc.lexical {
+				t.Fatalf("candidate discovery was not opt-in: %#v", data)
+			}
+			if !tc.lexical {
+				return
+			}
+			candidates := discovery["candidates"].([]any)
+			if tc.truncated {
+				if len(candidates) != 0 || data["omitted"] != float64(1) {
+					t.Fatalf("candidate that did not fit was not reported as omitted: %#v", data)
+				}
+				return
+			}
+			if len(candidates) != 1 || candidates[0].(map[string]any)["path"] != "03_Resources/nested/beta.md" {
+				t.Fatalf("wrong scoped lead: %#v", candidates)
+			}
+		})
+	}
+	for _, tc := range []struct{ action, raw string }{
+		{"search", `{"query":"memory","retrieval":"lexical"}`},
+		{"context", `{"query":"memory","retrieval":"unknown"}`},
+		{"context", `{"query":"memory","retrieval":"lexical","include_links":true}`},
+	} {
+		code, cli := invoke(t, []string{"--root", root, tc.action, "--input", "-"}, tc.raw)
+		mcp := protocolCall(t, cs, tc.action, tc.raw)
+		if code != 2 || cli["error"].(map[string]any)["code"] != "INVALID_INPUT" || !reflect.DeepEqual(cli, mcp) {
+			t.Fatalf("unexpected invalid request result, exit %d: CLI=%#v MCP=%#v", code, cli, mcp)
+		}
+	}
+}
+
 func TestRealProviderWriteReplayParity(t *testing.T) {
 	root := realFixture(t)
 	cs, cleanup := realSession(t, root, false, nil)

@@ -393,7 +393,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Collect bounded evidence for a question, with the same filters as search. Returns data.text, sources with paths/revisions/headings/physical lines, estimated_tokens, estimator, truncated and omitted. Cite sources and report omissions; read individual notes when more evidence is needed. Defaults to 2000 estimated tokens, max 16000 and 256 KiB. No cursor or literal mode; retrieval is read-only.",
+      "description": "With default strict retrieval, every distinct lexical query term must match. Use focused terms and retain qualifiers and filters.prefix for project scope. Returns original text and sources with paths, revisions and physical lines. Explicit lexical retrieval returns up to three candidate paths in data.discovery, without excerpts. Use kb_read to check candidates against the entire question. Inspect truncated, omitted and discovery.degraded. No cursor or literal mode.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -490,6 +490,16 @@
           "query": {
             "description": "Lexical search terms, maximum 4096 Unicode code points; not a semantic prompt. Use kb_list to browse without a query.",
             "maxLength": 4096,
+            "type": "string"
+          },
+          "retrieval": {
+            "description": "Omit, use an empty string, or use strict for original excerpts. Use lexical for candidate-only discovery from up to six distinct terms. Requires at least two matching terms per candidate. Incompatible with include_links=true.",
+            "enum": [
+              "",
+              "strict",
+              "lexical"
+            ],
+            "maxLength": 1048576,
             "type": "string"
           }
         },

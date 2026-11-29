@@ -318,9 +318,10 @@ func TestSetupCLIHookNativeOutputAndReadOnlyPolicy(t *testing.T) {
 	}
 	before := treeBytes(t, f.root)
 	var out, stderr bytes.Buffer
-	payload := fmt.Sprintf(`{"cwd":%q,"hook_event_name":"UserPromptSubmit","prompt":"alpha","session_id":"synthetic"}`, f.project)
-	code = Run(context.Background(), []string{"setup", "hook", "--agent", "claude", "--event", "UserPromptSubmit"}, strings.NewReader(payload), &out, &stderr, f.deps)
-	if code != 0 || strings.Contains(out.String(), "schema_version") || !strings.Contains(out.String(), "alpha.md") {
+	payload := fmt.Sprintf(`{"cwd":%q,"hook_event_name":"UserPromptSubmit","prompt":"alpha.md","session_id":"synthetic"}`, f.project)
+	args := []string{"setup", "hook", "--agent", "claude", "--event", "UserPromptSubmit"}
+	code = Run(context.Background(), args, strings.NewReader(payload), &out, &stderr, f.deps)
+	if code != 0 || strings.Contains(out.String(), "schema_version") || !strings.Contains(out.String(), "alpha.md") || !strings.Contains(out.String(), "synthetic routing marker") {
 		t.Fatal("hook did not return native retrieval", code, out.String(), stderr.String())
 	}
 	if !reflect.DeepEqual(before, treeBytes(t, f.root)) {
@@ -331,5 +332,28 @@ func TestSetupCLIHookNativeOutputAndReadOnlyPolicy(t *testing.T) {
 	code = Run(context.Background(), []string{"setup", "hook", "--agent", "claude", "--event", "UserPromptSubmit"}, strings.NewReader(`{"cwd":false}`), &out, &stderr, f.deps)
 	if code != 2 || !json.Valid(out.Bytes()) || strings.Contains(out.String(), "schema_version") {
 		t.Fatal("hook error corrupted native protocol", code, out.String())
+	}
+	expired, cancel := context.WithTimeout(context.Background(), 0)
+	defer cancel()
+	for _, tc := range []struct {
+		name, reason string
+		ctx          context.Context
+	}{
+		{"deadline", "timed out", expired},
+		{"missing-root", "retrieval unavailable", context.Background()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.name == "missing-root" {
+				if err := os.Rename(f.root, f.root+"-unavailable"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			out.Reset()
+			stderr.Reset()
+			code := Run(tc.ctx, args, strings.NewReader(payload), &out, &stderr, f.deps)
+			if code != 2 || !json.Valid(out.Bytes()) || !strings.Contains(out.String(), "outcome: incomplete") || !strings.Contains(out.String(), tc.reason) || strings.Contains(out.String(), "synthetic routing marker") {
+				t.Fatal("hook failure not distinguished from lack of evidence", code, out.String(), stderr.String())
+			}
+		})
 	}
 }

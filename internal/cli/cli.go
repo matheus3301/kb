@@ -246,7 +246,7 @@ func (r *runner) dataCommand(action string) *cobra.Command {
 		"list":     "List notes with filters and cursor pagination",
 		"search":   "Search notes with lexical ranking and citable snippets",
 		"read":     "Read a note, section, or physical line range",
-		"context":  "Collect bounded source excerpts with citations",
+		"context":  "Collect bounded source excerpts or discover candidate paths",
 		"links":    "Inspect incoming and outgoing note references",
 		"create":   "Create a typed OKF note with an idempotent request",
 		"patch":    "Edit a note using its current revision",
@@ -288,6 +288,7 @@ func (r *runner) dataCommand(action string) *cobra.Command {
 			cmd.Flags().Bool(name, false, "Filter option: "+name)
 		}
 		if action == "context" {
+			stringsFlags["retrieval"] = api.ContextStrict
 			intFlags["max-tokens"] = api.DefaultContextTokens
 			intFlags["max-bytes"] = api.MaxReadBytes
 			boolFlags["include-links"] = false
@@ -312,6 +313,9 @@ func (r *runner) dataCommand(action string) *cobra.Command {
 	}
 	for name, value := range stringsFlags {
 		cmd.Flags().String(name, value, "Request "+name)
+	}
+	if action == "context" {
+		cmd.Flags().Lookup("retrieval").Usage = "strict for excerpts (default), lexical for candidate paths only"
 	}
 	for name, value := range intFlags {
 		cmd.Flags().Int(name, value, "Request "+name)
