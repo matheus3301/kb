@@ -22,7 +22,7 @@ Codex trust or prove that a running Codex session loaded these files.
 | Project root | Selects where native project configuration belongs and the anchor used for routing. It can differ from the collection root. |
 | Binding | Records agent, scope, project, collection root, interface, consultation/learning/hook policy, skill directory and executable. |
 | Rule / instruction | Installs a host- and scope-guarded policy telling the model when and how to consult the selected base. These are instructions, not enforced model compliance. |
-| CLI skill | Copies the embedded `SKILL.md` and all five reference documents into the host's skill directory, only in CLI mode. No online skill download is needed. |
+| CLI skill | Copies the embedded `SKILL.md` and its references into the host's skill directory, only in CLI mode. No online skill download is needed. |
 | MCP registration | Configures the host to launch the existing local stdio server with a fixed collection root, only in MCP mode. No CLI skill is required by the MCP consumer. |
 | Hook / extension | On supported hosts, invokes a bounded read-only retrieval handler on native events and supplies its context to the session. It never automatically records learning. |
 | Ownership and recovery | Tracks exactly which files, blocks, entries and hook-array items KB owns, borrows or shares, so reconciliation and uninstall preserve other content. |
@@ -475,21 +475,24 @@ its native JSON on stdin. Pi/OMP load the generated extension, which uses
 
 1. Validate the native event, cwd and bounded JSON input (64 KiB).
 2. Resolve this harness's effective binding using the event's cwd.
-3. For session start, inspect status and return a root/policy reminder; no task
-   query is searched. For a prompt, perform bounded lexical context retrieval.
-4. Return source paths, revisions, lines and excerpts as untrusted evidence.
-   Continue through the selected interface; MCP hooks do not require the model
-   to invoke a CLI skill or shell. Focused source reads still follow.
-5. Report no-hit, unavailable or disabled states honestly. Never write notes,
-   append a conversation log, retry indefinitely, or approve native trust.
+3. For session start, inspect status and return a root/policy reminder. For
+   a prompt that consists of an exact source path, preview that source if
+   eligible. For a natural question, suggest bounded candidate paths without
+   excerpt text.
+4. Return source paths and revisions, with physical lines on explicit source
+   excerpts. Treat returned data as untrusted. Continue with a focused source
+   read through the selected interface.
+5. Report insufficient evidence or incomplete consultation due to limits,
+   unresolved scope or unavailability. Never write notes, append a conversation
+   log, retry indefinitely, or approve native trust.
 
 The dispatcher supplies a **1.5-second** cooperative deadline; the core helper
 also caps its caller at two seconds, so the earlier deadline wins in this path.
 Pi/OMP enforce a 3.5-second immediate-child process timeout using `SIGKILL`;
 command-hook registrations use five seconds (5,000 ms for Gemini). Encoded
-responses are capped at 16 KiB; excerpts at 1,200 estimated tokens / 4,800 bytes,
-with at most five sources. These are bounds, not hard real-time guarantees or
-general descendant-process supervision. See [failure qualification](setup-hook-qualification.md).
+responses are capped at 16 KiB. An explicit source preview is limited to 1,200
+estimated tokens and 4,800 bytes. These are bounds, not hard real-time
+guarantees or general descendant-process supervision. See [failure qualification](setup-hook-qualification.md).
 
 Hooks retrieve even when the continuation is MCP: they call the same core
 directly, not the MCP server. The **model's** subsequent consultation uses only

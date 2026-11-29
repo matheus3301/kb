@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/matheus3301/kb/internal/api"
@@ -145,7 +146,15 @@ func (s *Store) Context(ctx context.Context, request api.ContextRequest) (api.Co
 	if request.MaxTokens < 1 || request.MaxTokens > api.MaxContextTokens || request.MaxBytes < 1 || request.MaxBytes > api.MaxReadBytes {
 		return api.ContextResult{}, fault("LIMIT_EXCEEDED", "context budget exceeds allowed limits")
 	}
-	searchRequest := api.SearchRequest{Query: request.Query, Filters: request.Filters, Limit: api.MaxHits}
+	switch request.Retrieval {
+	case "", api.ContextStrict:
+	case api.ContextLexical:
+		if request.IncludeLinks {
+			return api.ContextResult{}, fault("INVALID_INPUT", "lexical discovery does not accept include_links")
+		}
+	default:
+		return api.ContextResult{}, fault("INVALID_INPUT", "retrieval must be strict or lexical")
+	}
 	if len([]rune(request.Query)) > api.MaxQueryRunes {
 		return api.ContextResult{}, fault("LIMIT_EXCEEDED", "query too long")
 	}
@@ -158,11 +167,15 @@ func (s *Store) Context(ctx context.Context, request api.ContextRequest) (api.Co
 	if err != nil {
 		return api.ContextResult{}, err
 	}
+	budget := min(request.MaxBytes, request.MaxTokens*4)
+	if request.Retrieval == api.ContextLexical {
+		return s.discoverContext(ctx, snap, request.Query, request.Filters, budget)
+	}
+	searchRequest := api.SearchRequest{Query: request.Query, Filters: request.Filters, Limit: api.MaxHits}
 	result, err := s.searchSnapshot(ctx, snap, searchRequest)
 	if err != nil {
 		return api.ContextResult{}, err
 	}
-	out := api.ContextResult{Generation: snap.Generation, Estimator: "utf8-bytes/4-ceiling", Sources: []api.ContextSource{}}
 	selected := make([]string, 0, len(result.Hits))
 	seen := map[string]bool{}
 	notes := map[string]api.Note{}
@@ -190,7 +203,44 @@ func (s *Store) Context(ctx context.Context, request api.ContextRequest) (api.Co
 			}
 		}
 	}
-	budget := min(request.MaxBytes, request.MaxTokens*4)
+	out, err := s.composeContext(ctx, snap.Generation, selected, notes, request.Query, budget)
+	if err == nil && result.Total > len(result.Hits) {
+		out.Truncated = true
+		out.Omitted += result.Total - len(result.Hits)
+	}
+	return out, err
+}
+
+// ContextForSource selects an exact in-scope concept for hook previews. It
+// never treats a path as a search term or widens it to a directory prefix.
+func (s *Store) ContextForSource(ctx context.Context, p string, budget int) (api.ContextResult, error) {
+	if err := validPath(p); err != nil {
+		return api.ContextResult{}, err
+	}
+	snap, err := s.readSnapshot(ctx)
+	if err != nil {
+		return api.ContextResult{}, err
+	}
+	i, ok := slices.BinarySearchFunc(snap.Notes, p, func(n api.Note, p string) int {
+		return strings.Compare(n.Path, p)
+	})
+	if !ok || snap.Degraded {
+		return emptyContext(snap.Generation), nil
+	}
+	note := snap.Notes[i]
+	if note.Stale || note.BasisOutdated || note.PARA == "archive" || note.Status == "deprecated" || strings.TrimSpace(note.Body) == "" {
+		return emptyContext(snap.Generation), nil
+	}
+	return s.composeContext(ctx, snap.Generation, []string{p}, map[string]api.Note{p: note}, "", budget)
+}
+
+func emptyContext(generation string) api.ContextResult {
+	return api.ContextResult{Generation: generation, Estimator: "utf8-bytes/4-ceiling", Sources: []api.ContextSource{}}
+}
+
+func (s *Store) composeContext(ctx context.Context, generation string, selected []string, notes map[string]api.Note, query string, budget int) (api.ContextResult, error) {
+	out := emptyContext(generation)
+	terms := tokens(query, s.config.Search.AccentFolding)
 	var b strings.Builder
 	for i, p := range selected {
 		if err := ctx.Err(); err != nil {
@@ -200,7 +250,7 @@ func (s *Store) Context(ctx context.Context, request api.ContextRequest) (api.Co
 		if reserved(p) {
 			continue
 		}
-		ss := snippets(n, tokens(request.Query, s.config.Search.AccentFolding), s.config.Search.AccentFolding)
+		ss := snippets(n, terms, s.config.Search.AccentFolding)
 		start := strings.Count(string(n.Raw[:len(n.Raw)-len(n.Body)]), "\n") + 1
 		heading := ""
 		if len(ss) > 0 {
@@ -237,9 +287,5 @@ func (s *Store) Context(ctx context.Context, request api.ContextRequest) (api.Co
 	}
 	out.Text = b.String()
 	out.EstimatedTokens = (len(out.Text) + 3) / 4
-	if result.Total > len(result.Hits) {
-		out.Truncated = true
-		out.Omitted += result.Total - len(result.Hits)
-	}
 	return out, nil
 }

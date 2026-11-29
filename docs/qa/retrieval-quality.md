@@ -7,6 +7,10 @@ at `.build/retrieval-quality.json` with the other test artifacts. Run from the
 repository root; no installed binary, skill, account, network, model, credentials,
 or existing knowledge collection is needed.
 
+The [source-discovery pilot](context-discovery.md) separately measures natural
+EN/PT questions, scripted reformulation and opt-in candidate paths. Its metrics
+do not replace this strict retrieval baseline.
+
 ## Corpus and judgments
 
 The public [synthetic corpus](../../testdata/retrieval/corpus.json) contains 30

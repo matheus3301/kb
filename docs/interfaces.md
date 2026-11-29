@@ -70,6 +70,16 @@ lock or reject the pending marker. No other public method may bypass locking.
 An immutable in-process snapshot can be shared among read workers; changes must
 invalidate it by checking the actual file inventory, not by trusting the cache.
 
+`ContextRequest.retrieval` defaults to `strict` for the existing conjunctive
+excerpt contract. Explicit `lexical` returns an additive `discovery` object with
+`candidates`, `term_limit_reached`, and `degraded`. Cards carry `path`, `revision`,
+`matched_terms`, `status` when set, `trust`, `stale`, and `basis_outdated`.
+`text` and `sources` stay empty. Candidate limits apply before presentation.
+The existing byte and token ceilings apply to the compact encoded candidate
+array (an empty array counts as zero). `omitted` counts known cards not returned.
+`truncated` also covers the term cap, where the true number omitted is unknown.
+Lexical mode rejects `include_links` rather than delivering unrelated neighbors.
+
 `filelock.Acquire(ctx context.Context, root string, exclusive bool) (*Lock, error)`
 uses `.kb/state/lock` and a context-aware OS advisory lock on supported Linux and
 macOS targets. `(*Lock).Close() error` releases resources. Creation of operational

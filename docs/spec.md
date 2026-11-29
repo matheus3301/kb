@@ -517,6 +517,17 @@ the estimator, truncation, and omitted items. Optional relationships are limited
 to one hop. Do not fill context with indexes and logs merely because they
 contain many keywords.
 
+Strict context remains the default and requires every distinct lexical query
+term. Explicit `--retrieval lexical` (`retrieval: "lexical"` in MCP) returns
+candidate metadata only under the same filters and budgets. Discovery ignores
+common English and Portuguese function words and uses at most six distinct
+terms in query order. A candidate must match at least two retained terms.
+Return up to three candidates by coverage, current before stale, changed-basis
+or historical within equal coverage, then by path. Discovery does not infer
+scope, translate, follow links, or certify support for an answer. The
+[synthetic source-discovery evaluation](qa/context-discovery.md) tracks this
+opt-in behavior separately from the strict retrieval baseline.
+
 External updates must become visible after a freshness check. No daemon is
 required. The runtime rereads scoped bytes with bounded workers
 and reuses only exact unchanged in-process images; size/mtime alone are never
@@ -701,7 +712,7 @@ transports must reuse the core and declare authentication requirements separatel
 | `kb_list` | folder/category, cursor, limit | Paginated inventory. |
 | `kb_search` | query, filters, cursor, limit | Structured hits. |
 | `kb_read` | path, section/range, optional relationships | Source, revision, and bounded neighborhood. |
-| `kb_context` | query, filters, budget | Bounded citable excerpts. |
+| `kb_context` | query, filters, budget, optional retrieval mode | Bounded citable excerpts by default or explicit candidate paths. |
 | `kb_create` | explicit path, type, body, metadata, summary, key | Receipt and revision. |
 | `kb_patch` | path, expected_revision, edits, summary, key | Summarized diff and new revision. |
 | `kb_move` | path, destination, expected_revision, summary, key | Mapping and changed links. |

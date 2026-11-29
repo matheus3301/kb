@@ -186,6 +186,9 @@ func inputSchema(action string, input any) map[string]any {
 			}
 		}
 	}
+	if action == "context" {
+		p["retrieval"].(map[string]any)["enum"] = []string{"", api.ContextStrict, api.ContextLexical}
+	}
 	if action == "create" || action == "patch" || action == "move" {
 		required := []string{"path", "summary", "actor", "idempotency_key"}
 		if action == "create" {
