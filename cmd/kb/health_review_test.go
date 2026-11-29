@@ -38,12 +38,13 @@ func reviewNote(metadata map[string]any, body string) string {
 
 func authoritativeReviewImage(t *testing.T, root string) map[string]string {
 	t.Helper()
+	fixture, err := os.OpenRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = fixture.Close() }()
 	image := make(map[string]string)
-	err := filepath.WalkDir(root, func(name string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(root, name)
+	err = fs.WalkDir(fixture.FS(), ".", func(rel string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -53,7 +54,7 @@ func authoritativeReviewImage(t *testing.T, root string) map[string]string {
 		if rel == ".kb/state/lock" || entry.IsDir() {
 			return nil
 		}
-		raw, err := os.ReadFile(name)
+		raw, err := fixture.ReadFile(rel)
 		if err != nil {
 			return err
 		}
