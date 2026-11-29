@@ -41,7 +41,7 @@ func description(name string) string {
 	case "context":
 		return "With default strict retrieval, every distinct lexical query term must match. Use focused terms and retain qualifiers and filters.prefix for project scope. Returns original text and sources with paths, revisions and physical lines. Explicit lexical retrieval returns up to three candidate paths in data.discovery, without excerpts. Use kb_read to check candidates against the entire question. Inspect truncated, omitted and discovery.degraded. No cursor or literal mode."
 	case "validate":
-		return "Check the scoped Knowledge Base without changing notes. profile=okf (default) checks format/policy; health adds structural links and synthesis dependencies. Inspect data.conformant, clean, summary.errors/warnings and diagnostics even when envelope ok=true. Each finding includes a stable rule, severity, correction hint, current file revision when readable, and field/line when known. strict=true marks warnings as a failing CLI-equivalent validation result without changing conformance. Read invalid paths directly, prepare authorized incremental repairs with kb_apply, and revalidate until errors are zero; health advisories require justified corrections or explicit reporting. Stale or changed evidence requires reading and semantic review, not automatic renewal of verification. Does not certify truth or repair content."
+		return "Check scoped OKF conformance and policy (default) or add structural health findings with profile=health. Inspect data.conformant, clean, summary and diagnostics even when ok=true. strict=true also makes warnings fail the CLI validation criterion. With health only, set review=true for a bounded, read-only data.review with versioned source groups, direct basis evidence, indirect candidates, expiry and observation gaps. Check completion for caps. Read source and dependent evidence before drawing conclusions. A hash mismatch identifies a byte difference. Any authorized edit needs a separate revision-checked kb_apply preview. For incremental format repair, read invalid paths directly and revalidate after each authorized batch."
 	case "backup":
 		return "Create an operational backup at archive=.kb/backups/NAME.tar, a new confined path. Preserves exact content, configuration and durable retry receipts; excludes disposable caches, Git/dependency/agent directories and backup/restore storage, listed in the checksummed versioned manifest. Refuses pending recovery and existing outputs; no dry_run. Same-disk archive is not off-device protection. Returns archive, manifest_revision, files and bytes."
 	case "restore":
@@ -110,6 +110,7 @@ func fieldDescription(name string) string {
 		"idempotency_key":      "Caller-generated key for this exact request. Retry uncertain outcomes with identical content/key; changed content needs a new key. Preview does not consume it.",
 		"dry_run":              "true previews diffs/revisions without publishing notes or a durable receipt; false/omitted executes within existing authorization. Preview reserves no files.",
 		"strict":               "Validation only: true makes any health warning fail the CLI exit criterion too; inspect clean and summary without treating format conformance as truth.",
+		"review":               "With profile=health only, add a bounded source-grouped basis review and separate expiry. Does not change diagnostics or authorize a write.",
 		"incremental":          "Requires repair=true. Patch existing files in bounded batches: every changed file must conform, existing format/policy errors must decrease, and untouched invalid files remain byte-identical. Inspect repair_progress and revalidate after every batch.",
 		"repair":               "Explicit repair mode for kb_apply only. Use explicit corrections with current revisions. Default requires a conformant final base; incremental=true allows bounded patch-only progress. Does not bypass access/size policy.",
 		"operations":           "Coordinated create/patch/move operations, maximum 50, one per path, unique operation_id values. Each patch/move needs its current expected_revision.",
@@ -127,7 +128,11 @@ func fieldDescription(name string) string {
 	}[name]
 }
 
-func outputSchema() map[string]any {
+func outputSchema(action string) map[string]any {
+	data := map[string]any{"description": "Operation-specific result. Retrieval: hits/cursor or markdown/note.revision or text/sources/truncated. Writes: receipt with changes, before_revision/after_revision, dry_run and replayed."}
+	if action == "validate" {
+		data = validationOutputSchema()
+	}
 	return map[string]any{
 		"type": "object", "additionalProperties": false,
 		"description": "kb.v1 envelope in structuredContent. Inspect ok, data/error, warnings and meta; successful validation can still have data.conformant=false.",
@@ -135,7 +140,7 @@ func outputSchema() map[string]any {
 		"properties": map[string]any{
 			"schema_version": map[string]any{"type": "string", "const": "kb.v1"},
 			"ok":             map[string]any{"type": "boolean"},
-			"data":           map[string]any{"description": "Operation-specific result. Retrieval: hits/cursor or markdown/note.revision or text/sources/truncated. Writes: receipt with changes, before_revision/after_revision, dry_run and replayed."},
+			"data":           data,
 			"error": map[string]any{"type": "object", "description": "Structured failure: use code and details to recover; retryable never authorizes blind retries of changed writes.",
 				"required": []string{"code", "message", "retryable"}, "properties": map[string]any{
 					"code": map[string]any{"type": "string"}, "message": map[string]any{"type": "string"},

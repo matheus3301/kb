@@ -159,3 +159,20 @@ Resolve health advisories with evidence and use `kb_validate` with
 `profile: "health", strict: true` to check the zero-findings criterion. A replay
 receipt describes its original transaction, so revalidate for current state.
 These instructions also travel with server discovery; no CLI skill is needed.
+
+### Review changed sources
+
+Call `kb_validate` with `{"profile":"health","review":true}`. Inspect
+`data.review.sources`, `temporal_review`, `observation_gaps` and both
+`completion` flags. The [review contract](interfaces.md#health-review) describes
+source states, ordering and bounds. A byte revision difference is a reason to
+inspect evidence. It does not establish that a claim changed.
+
+Use `kb_read` on the relevant source and synthesis paths to examine evidence and
+retrieve fresh `data.note.revision` values. If an edit is authorized and
+`kb_apply` is available, author a separate plan with each patch target's current
+`expected_revision`, evidence-backed basis revisions, an actor, a summary and
+an idempotency key. Call `kb_apply` with `dry_run: true` and inspect the diffs
+before any authorized publication. On `REVISION_CONFLICT`, reread both source
+and target, reconcile the plan, and preview it again with a new idempotency key.
+Read-only sessions can report evidence without applying or previewing changes.

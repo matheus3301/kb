@@ -179,7 +179,7 @@ func TestSnapshotInvalidFreshnessAndIsolation(t *testing.T) {
 	if err != nil || status.Invalid != 1 || !status.Degraded || !status.IndexStale {
 		t.Fatal(err, status)
 	}
-	report, err := s.Validate(context.Background(), "okf")
+	report, err := s.Validate(context.Background(), api.ValidationRequest{Profile: "okf"})
 	if err != nil || report.Conformant {
 		t.Fatal(err, report)
 	}
@@ -332,7 +332,7 @@ func TestHealthGraphTemporalBasisAndExternalInert(t *testing.T) {
 	if !provenance || !external || !broken || !anchor {
 		t.Fatal(links)
 	}
-	report, err := s.Validate(context.Background(), "health")
+	report, err := s.Validate(context.Background(), api.ValidationRequest{Profile: "health"})
 	if err != nil || !report.Conformant {
 		t.Fatal(err, report)
 	}
@@ -349,7 +349,7 @@ func TestHealthGraphTemporalBasisAndExternalInert(t *testing.T) {
 		t.Fatal("unchanged dependency marked changed")
 	}
 	put(t, s, "basis.md", noteText("Basis", "Changed evidence.\n"))
-	report, err = s.Validate(context.Background(), "health")
+	report, err = s.Validate(context.Background(), api.ValidationRequest{Profile: "health"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -366,7 +366,7 @@ func TestHealthGraphTemporalBasisAndExternalInert(t *testing.T) {
 	if _, err := s.Links(context.Background(), "basis.md", "bad"); err == nil {
 		t.Fatal("bad direction accepted")
 	}
-	if _, err := s.Validate(context.Background(), "unsupported"); err == nil {
+	if _, err := s.Validate(context.Background(), api.ValidationRequest{Profile: "unsupported"}); err == nil {
 		t.Fatal("bad profile accepted")
 	}
 }

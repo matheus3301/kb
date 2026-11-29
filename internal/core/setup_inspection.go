@@ -32,7 +32,7 @@ func (s *Store) InspectSetup(ctx context.Context) (api.ValidationReport, error) 
 	if err := setupPending(r); err != nil {
 		return api.ValidationReport{}, err
 	}
-	return validationReport("okf", snap.Generation, snap.Diagnostics, snap.Files), nil
+	return validationReport("okf", snap.Generation, snap.Diagnostics, snap.Files, nil), nil
 }
 
 func setupPending(r *os.Root) error {

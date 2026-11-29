@@ -308,6 +308,7 @@ func (r *runner) dataCommand(action string) *cobra.Command {
 	case "validate":
 		stringsFlags["profile"] = "okf"
 		boolFlags["strict"] = false
+		boolFlags["review"] = false
 	case "apply":
 		boolFlags["incremental"] = false
 	}

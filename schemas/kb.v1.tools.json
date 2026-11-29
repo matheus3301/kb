@@ -2164,7 +2164,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Check the scoped Knowledge Base without changing notes. profile=okf (default) checks format/policy; health adds structural links and synthesis dependencies. Inspect data.conformant, clean, summary.errors/warnings and diagnostics even when envelope ok=true. Each finding includes a stable rule, severity, correction hint, current file revision when readable, and field/line when known. strict=true marks warnings as a failing CLI-equivalent validation result without changing conformance. Read invalid paths directly, prepare authorized incremental repairs with kb_apply, and revalidate until errors are zero; health advisories require justified corrections or explicit reporting. Stale or changed evidence requires reading and semantic review, not automatic renewal of verification. Does not certify truth or repair content.",
+      "description": "Check scoped OKF conformance and policy (default) or add structural health findings with profile=health. Inspect data.conformant, clean, summary and diagnostics even when ok=true. strict=true also makes warnings fail the CLI validation criterion. With health only, set review=true for a bounded, read-only data.review with versioned source groups, direct basis evidence, indirect candidates, expiry and observation gaps. Check completion for caps. Read source and dependent evidence before drawing conclusions. A hash mismatch identifies a byte difference. Any authorized edit needs a separate revision-checked kb_apply preview. For incremental format repair, read invalid paths directly and revalidate after each authorized batch.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2172,6 +2172,10 @@
             "description": "okf (default) checks format/policy; health adds structural links and synthesis-dependency findings. Neither certifies truth.",
             "maxLength": 1048576,
             "type": "string"
+          },
+          "review": {
+            "description": "With profile=health only, add a bounded source-grouped basis review and separate expiry. Does not change diagnostics or authorize a write.",
+            "type": "boolean"
           },
           "strict": {
             "description": "Validation only: true makes any health warning fail the CLI exit criterion too; inspect clean and summary without treating format conformance as truth.",
@@ -2219,7 +2223,405 @@
         ],
         "properties": {
           "data": {
-            "description": "Operation-specific result. Retrieval: hits/cursor or markdown/note.revision or text/sources/truncated. Writes: receipt with changes, before_revision/after_revision, dry_run and replayed."
+            "additionalProperties": false,
+            "description": "Format and policy diagnostics with conformance, cleanliness, counts and generation. Health adds advisories. With review=true, inspect the versioned source groups, separate expiry and completion limits.",
+            "properties": {
+              "clean": {
+                "type": "boolean"
+              },
+              "conformant": {
+                "type": "boolean"
+              },
+              "diagnostics": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "field": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    },
+                    "layer": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "rule": {
+                      "type": "string"
+                    },
+                    "severity": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "layer"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "generation": {
+                "type": "string"
+              },
+              "profile": {
+                "type": "string"
+              },
+              "review": {
+                "additionalProperties": false,
+                "description": "Opt-in, read-only basis evidence from the same scoped validation snapshot. A mismatch records a byte difference. Indirect candidates are review leads. Completion describes analysis and output caps.",
+                "properties": {
+                  "completion": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "analysis_complete": {
+                        "type": "boolean"
+                      },
+                      "output_complete": {
+                        "type": "boolean"
+                      },
+                      "reasons": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    },
+                    "required": [
+                      "analysis_complete",
+                      "output_complete",
+                      "reasons"
+                    ],
+                    "type": "object"
+                  },
+                  "limits": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "affected": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "basis_entries": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "basis_path_bytes": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "depth": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "evidence": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "json_bytes": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "notes": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "observation_gaps": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "sources": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "temporal_review": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "traversal_edges": {
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "notes",
+                      "basis_entries",
+                      "basis_path_bytes",
+                      "traversal_edges",
+                      "depth",
+                      "sources",
+                      "affected",
+                      "evidence",
+                      "temporal_review",
+                      "observation_gaps",
+                      "json_bytes"
+                    ],
+                    "type": "object"
+                  },
+                  "observation_gaps": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "reason": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "revision",
+                        "field",
+                        "reason"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "schema_version": {
+                    "const": "kb.health-review.v1",
+                    "type": "string"
+                  },
+                  "snapshot": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "as_of": {
+                        "type": "string"
+                      },
+                      "generation": {
+                        "type": "string"
+                      },
+                      "scope_revision": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "generation",
+                      "scope_revision",
+                      "as_of"
+                    ],
+                    "type": "object"
+                  },
+                  "sources": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "direct": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "depth": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "evidence": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "expected_revision": {
+                                      "type": "string"
+                                    },
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "type": "string"
+                                    },
+                                    "via_path": {
+                                      "type": "string"
+                                    },
+                                    "via_revision": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "reason",
+                                    "field",
+                                    "expected_revision"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "revision",
+                              "depth",
+                              "evidence"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "indirect": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "depth": {
+                                "minimum": 0,
+                                "type": "integer"
+                              },
+                              "evidence": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "expected_revision": {
+                                      "type": "string"
+                                    },
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "reason": {
+                                      "type": "string"
+                                    },
+                                    "via_path": {
+                                      "type": "string"
+                                    },
+                                    "via_revision": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "reason",
+                                    "field",
+                                    "expected_revision"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "revision": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "revision",
+                              "depth",
+                              "evidence"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "observed_revision": {
+                          "type": "string"
+                        },
+                        "path": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "state",
+                        "direct",
+                        "indirect"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "temporal_review": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "string"
+                        },
+                        "stale_after": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "revision",
+                        "stale_after"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "schema_version",
+                  "snapshot",
+                  "sources",
+                  "temporal_review",
+                  "observation_gaps",
+                  "limits",
+                  "completion"
+                ],
+                "type": "object"
+              },
+              "strict": {
+                "type": "boolean"
+              },
+              "summary": {
+                "additionalProperties": false,
+                "properties": {
+                  "errors": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "warnings": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "errors",
+                  "warnings"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "profile",
+              "conformant",
+              "generation",
+              "diagnostics",
+              "clean",
+              "summary"
+            ],
+            "type": "object"
           },
           "error": {
             "additionalProperties": false,

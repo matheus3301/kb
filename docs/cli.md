@@ -319,10 +319,42 @@ kb export ./example-export
 | `validate --profile okf` | Check format/policy conformance; no semantic certification. |
 | `validate --profile health` | Add structural, link, and synthesis-dependency findings. |
 | `validate --profile health --strict` | Exit 1 for any error or warning; inspect `clean` and diagnostic counts. |
+| `validate --profile health --review --json` | Group local dependency evidence by source, with indirect candidates and expiry in separate lists. |
 | `maintain` | Preview managed navigation by default; `--apply` publishes it, preserving manual content. |
 | `index rebuild` | Rebuild disposable derived search state. |
 | `recover` | Inspect with `--dry-run`, then recover a pending journal when authorized. |
 | `export DESTINATION` | Export a validated scoped snapshot with inclusion/exclusion manifest. |
+
+For a [source review](interfaces.md#health-review) on an explicit collection:
+
+```sh
+kb --root ./example-knowledge validate --profile health --review --json
+```
+
+Inspect both `data.review.completion` flags and its reasons. A source hash
+mismatch identifies a byte difference, including comment-only changes. Read the
+actual evidence before deciding whether a synthesis needs an edit.
+
+```sh
+kb --root ./example-knowledge read source.md --json
+kb --root ./example-knowledge read synthesis.md --json
+```
+
+If authorized to propose a grounded change, author `reviewed-plan.json`
+separately. Use the synthesis's current `data.note.revision` as the patch
+`expected_revision`. Record the source revision in `metadata_patch.basis_revisions`
+only after reconciling the claim with that source. Preserve other dependencies.
+Include the intended body edits, actual actor, summary and idempotency key.
+
+```sh
+kb --root ./example-knowledge apply --input reviewed-plan.json --dry-run --json
+```
+
+Inspect the diffs and any managed index or log changes. If preview or apply
+returns `REVISION_CONFLICT`, reread the current source and dependent, reconcile
+the edit, and preview a revised plan with a new key. Preview reserves nothing.
+Apply without `--dry-run` only after reviewing the plan and confirming authority
+to publish it.
 
 A pending journal blocks reads with `RECOVERY_REQUIRED`. Prepared recovery rolls
 back; committed recovery rolls forward. A new note mutation can auto-recover;
