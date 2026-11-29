@@ -3,7 +3,7 @@ package skills
 
 import "embed"
 
-// KnowledgeBase contains the complete skill and its five reference documents.
+// KnowledgeBase contains the complete CLI skill and its references.
 //
 //go:embed knowledge-base/SKILL.md knowledge-base/references/*.md
 var KnowledgeBase embed.FS
