@@ -32,6 +32,8 @@ and the quickstart, then choose CLI + skill or the independent MCP interface.
   and references that travel with the installed skill.
 - [Retrieval](../skills/knowledge-base/references/retrieval.md): search, filtering,
   source reads, citations, and no-write queries.
+- [Decisions](../skills/knowledge-base/references/decisions.md): compare evidence,
+  choose a disposition, and review a revision-checked proposal.
 - [Writing](../skills/knowledge-base/references/writing.md): provenance, expected
   revisions, previews, idempotent retries, and multi-note changes.
 - [Diagnose and repair](../skills/knowledge-base/references/repair.md): validation
@@ -72,6 +74,8 @@ and the quickstart, then choose CLI + skill or the independent MCP interface.
   installer criteria, factual source/native evidence and remaining qualification.
 - [Retrieval evaluation](qa/retrieval-quality.md): synthetic lexical judgments,
   citations, budgets, read purity, and CLI/MCP parity.
+- [Decision pilot](qa/decision-pilot.md): paired synthetic API replay and a
+  protocol for comparing fresh agent sessions.
 - [Performance](performance.md) and [large-corpus results](performance-large-corpus.md):
   dated local measurements, disclosed regressions, and reproduction methods;
   not portable SLAs.

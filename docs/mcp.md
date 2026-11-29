@@ -27,9 +27,9 @@ activated the new configuration.
 
 ## Discovery contract
 
-`initialize` supplies instructions for retrieval, evidence/trust, learning,
-revisions, retries, result interpretation and access boundaries. In read-only
-mode those instructions identify the six available retrieval/validation tools.
+`initialize` supplies instructions for retrieval, evidence, decision review,
+revisions, retries, results, and access boundaries. Read-only instructions
+identify the six available retrieval and validation tools.
 
 `tools/list` advertises each operation's description, input field semantics,
 required fields, bounds, annotations, and output envelope schema. The

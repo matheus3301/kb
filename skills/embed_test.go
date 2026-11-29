@@ -13,7 +13,7 @@ func TestKnowledgeBaseReferenceDocumentsResolve(t *testing.T) {
 		t.Fatal(err)
 	}
 	links := regexp.MustCompile(`\]\((references/[^)]+\.md)\)`).FindAllSubmatch(raw, -1)
-	expected := map[string]bool{"retrieval.md": false, "writing.md": false, "repair.md": false, "maintenance.md": false, "results.md": false}
+	expected := map[string]bool{"retrieval.md": false, "decisions.md": false, "writing.md": false, "repair.md": false, "maintenance.md": false, "results.md": false}
 	for _, link := range links {
 		path := string(link[1])
 		document, err := KnowledgeBase.ReadFile("knowledge-base/" + path)

@@ -22,7 +22,7 @@ Codex trust or prove that a running Codex session loaded these files.
 | Project root | Selects where native project configuration belongs and the anchor used for routing. It can differ from the collection root. |
 | Binding | Records agent, scope, project, collection root, interface, consultation/learning/hook policy, skill directory and executable. |
 | Rule / instruction | Installs a host- and scope-guarded policy telling the model when and how to consult the selected base. These are instructions, not enforced model compliance. |
-| CLI skill | Copies the embedded `SKILL.md` and all five reference documents into the host's skill directory, only in CLI mode. No online skill download is needed. |
+| CLI skill | Copies the embedded `SKILL.md` and its references into the host's skill directory, only in CLI mode. No online skill download is needed. |
 | MCP registration | Configures the host to launch the existing local stdio server with a fixed collection root, only in MCP mode. No CLI skill is required by the MCP consumer. |
 | Hook / extension | On supported hosts, invokes a bounded read-only retrieval handler on native events and supplies its context to the session. It never automatically records learning. |
 | Ownership and recovery | Tracks exactly which files, blocks, entries and hook-array items KB owns, borrows or shares, so reconciliation and uninstall preserve other content. |

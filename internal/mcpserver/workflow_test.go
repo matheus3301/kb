@@ -96,4 +96,40 @@ func TestStandaloneMCPWorkflow(t *testing.T) {
 			t.Fatalf("MCP retrieval changed %s: %v", path, err)
 		}
 	}
+
+	// A decision can lose its basis after preview even when the target was untouched.
+	source, path := "03_Resources/bulletin.md", "03_Resources/sandbox-retention.md"
+	bulletin := "---\ntype: Source\n---\n# Sandbox retention\n\nRetain records for 30 days.\n"
+	if err := files.WriteFile(source, []byte(bulletin), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	evidence := call("kb_read", map[string]any{"path": source}, false)["data"].(map[string]any)
+	basis := evidence["note"].(map[string]any)["revision"]
+	plan := map[string]any{
+		"operations": []map[string]any{{
+			"kind": "create", "path": path, "type": "Decision",
+			"body": "# Sandbox retention\n\nRetain records for 30 days.\n",
+			"metadata": map[string]any{
+				"sources":         []map[string]any{{"resource": "/" + source}},
+				"basis_revisions": []map[string]any{{"path": source, "revision": basis}},
+			},
+		}},
+		"actor": "process:mcp-test", "summary": "Record sandbox retention",
+		"idempotency_key": "workflow/sandbox", "dry_run": true,
+	}
+	call("kb_apply", plan, false)
+	if err := files.WriteFile(source, []byte(strings.ReplaceAll(bulletin, "30 days", "45 days")), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	plan["dry_run"] = false
+	conflict = call("kb_apply", plan, true)["error"].(map[string]any)
+	if conflict["code"] != "REVISION_CONFLICT" {
+		t.Fatalf("changed decision basis was not rejected: %#v", conflict)
+	}
+	if _, err := files.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("stale decision plan wrote its target: %v", err)
+	}
+	if after, err := files.ReadFile("log.md"); err != nil || string(after) != string(beforeLog) {
+		t.Fatalf("stale decision plan changed the log: %v", err)
+	}
 }
