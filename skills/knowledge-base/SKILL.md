@@ -1,6 +1,6 @@
 ---
 name: knowledge-base
-description: Search, read, and maintain a local OKF Knowledge Base with the kb CLI. Use for CLI-based Knowledge Base work or when workdir instructions select the CLI for consultation or recording reusable learning. Covers retrieval, citations, revision-checked edits, provenance, and recovery; a query alone does not warrant a write.
+description: Search, read, and maintain a local OKF Knowledge Base with the kb CLI. Use for CLI-based Knowledge Base work or when workdir instructions select the CLI for consultation or recording reusable learning. Covers citations, decision review, revision-checked edits, provenance, and recovery. A query alone does not warrant a write.
 ---
 
 # Knowledge Base CLI
@@ -14,6 +14,7 @@ the reference needed for the operation; all references ship with this skill.
 | Task | Reference |
 | --- | --- |
 | Find knowledge, answer with evidence, inspect dependencies | [Retrieval](references/retrieval.md) |
+| Review or record a decision | [Decisions](references/decisions.md) |
 | Record learning, correct a note, move/archive, coordinate edits | [Writing](references/writing.md) |
 | Adopt an existing collection, diagnose lint, repair in batches | [Repair](references/repair.md) |
 | Review health, maintain navigation, recover, export, back up/restore | [Maintenance](references/maintenance.md) |
@@ -52,17 +53,23 @@ Persist a supported correction, decision, reusable finding, or changed evidence
 when the request or standing workdir policy authorizes learning updates. Routine
 local updates under that policy need no new approval unless another applicable
 instruction requires it. Respect narrower read-only tasks and access controls.
-A repeated question with no new learning changes neither notes nor log.
+A repeated question with no new learning needs no write, including no empty or
+unchanged apply.
 
 Prefer updating the existing concept over a duplicate note. Keep source evidence
 separate from synthesis; preserve original snapshots, unknown metadata, and
 provenance. Do not store credentials, transient chatter, or unsupported claims.
 Do not silently change Concept IDs or claim that structural health proves truth.
 
+For a decision, search for the canonical note and read its supporting and
+conflicting evidence. Propose one disposition from
+[Decisions](references/decisions.md): reuse, create, already recorded, or blocked.
+
 Before writing, read [Writing](references/writing.md). Supply current revisions,
 the actual actor, a meaningful summary, and a request-specific idempotency key.
 Preview coordinated edits, inspect affected files, then execute the same plan
-within authorization. Reconcile conflicts from fresh content; never merely
+within authorization. A successful preview does not grant write authority.
+Reconcile conflicts from fresh target and source reads; never merely
 substitute a revision token. Retry an uncertain outcome with the unchanged
 request and same key; a changed request needs a new key.
 

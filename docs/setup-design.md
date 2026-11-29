@@ -45,8 +45,8 @@ Native hook stdout is host JSON only, never that envelope.
 protocols. `internal/setup` owns planning, state, byte-preserving edits and
 publication. `internal/cli` composes those packages with collection validation.
 Collection storage does not depend on either integration package. The complete
-canonical CLI skill and five references are embedded from `skills/knowledge-base`;
-setup performs no network fetch or runtime download.
+canonical CLI skill and its references are embedded from `skills/knowledge-base`.
+Setup performs no network fetch or runtime download.
 
 Default bindings and ownership are private user state:
 

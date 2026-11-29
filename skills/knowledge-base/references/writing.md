@@ -6,6 +6,9 @@ Search and read first. Confirm the selected root, write authorization, and base
 conformance. Normal writes require a conformant base; diagnose format problems
 with `kb validate --profile okf`. Do not silently repair unrelated content.
 
+For a resolved or proposed decision, use the [decision workflow](decisions.md)
+to review evidence and select a disposition before preparing a plan.
+
 Every request below is a complete JSON object for `--input FILE` or `--input -`.
 Choose an actual actor, a useful summary, and a unique key for each new request.
 `process:example` is a synthetic actor, not proof of human review. Paths are
@@ -145,20 +148,25 @@ kb apply --input plan.json
 Use unique `operation_id` values, at most 50 operations, one operation per path.
 Kinds are `create`, `patch`, and `move`; patch/move require `expected_revision`,
 and move requires `to`. Single-note write inputs are flattened, not wrapped in
-`operations`. A preview is not a reservation against later edits. Review the
-preview and execute the same plan; honor any task-specific approval requirement.
+`operations`. A preview is not a reservation against later edits and does not
+grant write authority. Review the affected paths and diff, then execute the
+same authorized plan with the same key. Honor any task-specific approval
+requirement.
 
 ## Conflicts, retries, and repair
 
-- `REVISION_CONFLICT`: reread the affected note, compare the new content and
-  evidence, reconcile the intended change, preview a revised request with a new
-  key. Never merely replace the revision to force an old body over a new edit.
+- `REVISION_CONFLICT`: reread the target and supporting sources. Reconcile the
+  change against their current content. If the intended learning is already
+  recorded, stop without applying. Otherwise preview a revised request with a
+  new key and check that the authorization still covers it. Never merely replace
+  the revision to force an old edit.
 - Uncertain outcome: retry the identical request with the same key. Successful
   requests replay before revision checks; this avoids duplicate log events.
   Previewing does not consume the key. Changing request content requires a new
   key; reused keys with different content return `IDEMPOTENCY_CONFLICT`.
-- Destination/case conflicts: inspect existing paths; choose a deliberate new
-  destination or reconcile content. Do not overwrite unrelated notes.
+- `PATH_COLLISION`: read the occupied path and check for the same decision.
+  Reuse, stop, or choose a distinct path deliberately. Do not overwrite or
+  suffix a path just to get the write through.
 - `RECOVERY_REQUIRED`: use [Maintenance](maintenance.md); do not edit the journal.
 
 An explicitly intended repair uses `kb apply --repair --input repair.json
