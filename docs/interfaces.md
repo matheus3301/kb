@@ -58,7 +58,7 @@ Search(ctx context.Context, request api.SearchRequest) (api.SearchResult, error)
 Read(ctx context.Context, request api.ReadRequest) (api.ReadResult, error)
 Context(ctx context.Context, request api.ContextRequest) (api.ContextResult, error)
 Links(ctx context.Context, path, direction string) ([]api.Link, error)
-Validate(ctx context.Context, profile string) (api.ValidationReport, error)
+Validate(ctx context.Context, request api.ValidationRequest) (api.ValidationReport, error)
 Rebuild(ctx context.Context) (api.Status, error)
 Export(ctx context.Context, destination string) (api.ExportResult, error)
 ```
@@ -207,3 +207,83 @@ with stable `rule`, `severity`, `hint`, optional `field`/`line`, and readable fi
 `revision`. Compatibility `code` and `layer` remain. `strict: true` changes the
 CLI-equivalent exit criterion to require no warnings; it does not redefine
 format conformance. Both transports use the same DTOs and diagnostics.
+
+## Health review
+
+`kb validate --profile health --review --json` and `kb_validate` with
+`{"profile":"health","review":true}` add `data.review` to the existing report.
+Omitting `review` or setting it to false leaves the report unchanged.
+`review: true` with `okf` or an omitted profile returns `INVALID_INPUT`.
+The projection does not change diagnostics, `conformant`, `clean`, or the CLI
+exit criterion. MCP validation findings are report data even in strict mode.
+
+`review.schema_version` is `kb.health-review.v1`. `snapshot` gives the Markdown
+`generation`, the `scope_revision` fingerprint of loaded include/exclude rules
+under this schema's scope policy, and one UTC `as_of` instant for expiry.
+The projection uses scoped Markdown observations from the validation inventory.
+It looks only at declared `basis_revisions` in valid concepts. Reserved Markdown
+may be a source. It does not take a second inventory, inspect old versions,
+follow symlinks, resolve aliases, retrieve external material or use ordinary
+links as dependency edges. Legacy health can still check asset presence outside
+the Markdown inventory. Neither generation nor the shared lock establishes
+filesystem-wide atomicity against external editors.
+
+`sources` groups findings by the exact declared canonical root-relative `.md`
+path. The group supplies the observed revision when known. Each `direct` record
+has the dependent path and revision, depth 1, and one evidence record per
+qualifying declaration. Its `field` is a JSON pointer to the declaration and
+`expected_revision` is the recorded hash. These are the source states and reasons.
+
+| State | Direct reason | Evidence |
+| --- | --- | --- |
+| `observed` | `revision_mismatch` | In-scope valid Markdown has a different byte revision from the one recorded on this edge. |
+| `missing` | `absent_from_inventory` | The exact path was absent from the scoped inventory. No deletion or relocation is inferred. |
+| `invalid` | `source_invalid`, `source_not_file` | Readable Markdown failed format or policy checks, or the path cannot name a regular Markdown file. A readable invalid file can still have an observed revision. |
+| `unexamined` | `out_of_scope`, `source_symlink`, `ambiguous_path` | The path was excluded, blocked by a symlink, or ambiguous under inventory case matching. No observed revision is attributed to it. |
+
+`indirect` lists unique review candidates at their minimum depth via qualifying
+direct dependents. Matching declarations can forward a review question.
+Evidence names each shortest-route declaration, its expected revision and the
+immediate parent path and observed revision (`via_path`, `via_revision`).
+Unexamined sources do not seed indirect traversal. A diamond yields one
+dependent per source with both shortest-route witnesses. Traversal does not
+enumerate cycles or list a source as its own dependent. An indirect candidate
+does not acquire a `BASIS_CHANGED` diagnostic or a transitive `basis_outdated`
+flag. Hash mismatches can result from comments. Dependence, claim relevance
+and semantic contradictions require inspection of the actual evidence.
+
+`temporal_review` lists elapsed `stale_after` instants with each note's current
+revision, independent of the source groups. `observation_gaps` gives owner path,
+revision and declaration pointer for malformed lists, entries, paths, hashes,
+self references and ambiguous owners. Paths must be literal, clean, root-relative
+`.md` paths and recorded revisions use the exact lowercase `sha256:` format.
+Unsupported values are not echoed.
+
+Groups and direct dependents are path-ordered. Indirect dependents are ordered
+by depth then path. Evidence follows declaration order within each owner and
+deterministic breadth-first traversal with path-ordered adjacency. Expiry and
+gaps follow owner path, with gaps in declaration order.
+
+| Limit | Maximum |
+| --- | ---: |
+| Concepts inspected for basis declarations or expiry | 100,000 |
+| Basis entries inspected | 100,000 |
+| Declared basis path length | 4,096 bytes |
+| Edges examined across reverse walks | 100,000 |
+| Review depth | 8 |
+| Source groups | 100 |
+| Source-dependent pairs | 1,000 |
+| Direct reasons and indirect witnesses | 5,000 |
+| Expiry records and observation gaps | 1,000 each |
+| Compact `review` JSON, including limits and completion | 256 KiB |
+
+`completion.reasons` names the limits that omitted evidence. `analysis_complete`
+reports whether the bounded inspection and graph walk finished.
+`output_complete` reports whether all gathered records and evidence fit the
+output caps. A cap can affect both. Inspect both flags and the observation gaps
+before concluding that nothing needs review. The byte limit retains complete
+records in source order, with direct evidence first, then fits expiry and gaps
+in the remaining bytes. No cursor or user-selected caps are provided. These
+limits apply only to the added review. Full validation still reads the scoped
+inventory and emits its usual diagnostics. A review is not a total I/O, memory
+or latency bound.

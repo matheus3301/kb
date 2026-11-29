@@ -192,6 +192,12 @@ type Status struct {
 	Excluded    []string     `json:"excluded"`
 }
 
+type ValidationRequest struct {
+	Profile string `json:"profile,omitempty"`
+	Strict  bool   `json:"strict,omitempty"`
+	Review  bool   `json:"review,omitempty"`
+}
+
 type ValidationReport struct {
 	Profile     string            `json:"profile"`
 	Conformant  bool              `json:"conformant"`
@@ -200,6 +206,7 @@ type ValidationReport struct {
 	Clean       bool              `json:"clean"`
 	Strict      bool              `json:"strict,omitempty"`
 	Summary     DiagnosticSummary `json:"summary"`
+	Review      *HealthReview     `json:"review,omitempty"`
 }
 
 type DiagnosticSummary struct {

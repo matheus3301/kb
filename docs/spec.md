@@ -405,6 +405,11 @@ Health warnings do not block writes solely because they exist. For non-Markdown
 local assets, health checks only scoped regular-file presence without following
 symlinks, reading/indexing asset bytes or validating asset fragments.
 
+Health accepts opt-in `--review` for a [versioned source review](interfaces.md#health-review).
+It groups local basis evidence from the validation snapshot. It reports direct
+findings, bounded indirect candidates and temporal expiry separately. A revision
+mismatch establishes a byte difference. It does not establish a contradiction.
+
 The agent analyzes contradictions, conceptual gaps, and research questions using
 exposed context and relationships. The core does not claim BM25, link counts,
 or an infallible LLM prove semantic consistency. A review produces a report with
@@ -432,6 +437,7 @@ diagnostics. MCP stdio stdout contains only protocol messages.
 | `kb archive PATH --input request.json` | Shortcut for moving to the Archive category. |
 | `kb apply --input plan.json --dry-run` | Validate and plan creations, patches, and moves; without dry-run, apply a transaction. |
 | `kb validate --profile okf` | Normative diagnostics with separate policies. |
+| `kb validate --profile health --review --json` | Add bounded, read-only source-grouped basis evidence and separate expiry. |
 | `kb index rebuild` | Rebuild the search cache without changing notes. |
 | `kb maintain --dry-run` | Show index, link, and log repairs; apply only with `--apply`. |
 | `kb recover --dry-run` | Preview pending recovery; `kb recover` performs it explicitly. |
@@ -700,7 +706,7 @@ transports must reuse the core and declare authentication requirements separatel
 | `kb_patch` | path, expected_revision, edits, summary, key | Summarized diff and new revision. |
 | `kb_move` | path, destination, expected_revision, summary, key | Mapping and changed links. |
 | `kb_apply` | operations, summary, key, actor, dry_run | Plan or coordinated-application receipt. |
-| `kb_validate` | scope and okf/health profile | Report with distinct layers. |
+| `kb_validate` | `profile`, `strict`, and optional `review` for health | Validation report and optional source review. |
 | `kb_backup` | confined archive path | Archive manifest revision, file and byte counts. |
 | `kb_restore` | confined archive and new destination | Restored destination and verified manifest revision/counts; active server root unchanged. |
 

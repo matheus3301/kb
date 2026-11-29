@@ -524,6 +524,10 @@ func (s *Store) SnapshotUnlocked(ctx context.Context) (api.Snapshot, error) {
 	return cloneSnapshot(s.withLinks(snap)), nil
 }
 func (s *Store) snapshot(ctx context.Context, r *os.Root) (api.Snapshot, error) {
+	return s.snapshotWithHealthInventory(ctx, r, nil)
+}
+
+func (s *Store) snapshotWithHealthInventory(ctx context.Context, r *os.Root, inventory *healthInventory) (api.Snapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	files := map[string][]byte{}
@@ -577,26 +581,34 @@ func (s *Store) snapshot(ctx context.Context, r *os.Root) (api.Snapshot, error) 
 		if !s.included(p) && entry.IsDir() {
 			for _, part := range strings.Split(p, "/") {
 				if alwaysExcluded[part] {
+					inventory.skip(p, true)
 					return fs.SkipDir
 				}
 			}
 			for _, pattern := range s.config.Content.Exclude {
 				if globMatch(pattern, p) || globMatch(pattern, p+"/") {
+					inventory.skip(p, true)
 					return fs.SkipDir
 				}
 			}
 		}
 		if entry.Type()&os.ModeSymlink != 0 {
+			inventory.skip(p, false)
 			if s.included(p) {
 				ds = append(ds, diagnostic(p, "INVALID_PATH", "symlink excluded from scope", "conformance_errors"))
 			}
 			return nil
 		}
 		key := caseKey(p)
-		if old, ok := seen[key]; ok && old != p {
+		old := seen[key]
+		collision := old != "" && old != p
+		if collision {
 			ds = append(ds, diagnostic(p, "PATH_COLLISION", "case-folded path collision", "conformance_errors"))
 		}
 		seen[key] = p
+		if inventory != nil {
+			inventory.observe(key, entry.IsDir(), collision)
+		}
 		if entry.IsDir() || !strings.HasSuffix(p, ".md") || !s.included(p) {
 			return nil
 		}
@@ -617,8 +629,14 @@ func (s *Store) snapshot(ctx context.Context, r *os.Root) (api.Snapshot, error) 
 	if err != nil {
 		return api.Snapshot{}, err
 	}
+	now := s.now
+	if inventory != nil {
+		inventory.seen = seen
+		inventory.asOf = now()
+		now = func() time.Time { return inventory.asOf }
+	}
 	if unchanged && len(files) == len(s.cached.Files) && reflectDiagnostics(ds, s.cached.Diagnostics) {
-		return s.refreshStale(*s.cached), nil
+		return s.refreshStale(*s.cached, now), nil
 	}
 	generation := api.Generation(files)
 	out := api.Snapshot{Generation: generation, Files: files, Diagnostics: ds, Notes: make([]api.Note, 0, len(files)), Links: []api.Link{}}
@@ -645,7 +663,7 @@ func (s *Store) snapshot(ctx context.Context, r *os.Root) (api.Snapshot, error) 
 			note.PARA = s.category(p)
 			if stamp, ok := note.Metadata["stale_after"].(string); ok {
 				at, err := time.Parse(time.RFC3339Nano, stamp)
-				note.Stale = err == nil && !s.now().Before(at)
+				note.Stale = err == nil && !now().Before(at)
 			}
 			out.Notes = append(out.Notes, note)
 		}
@@ -776,7 +794,7 @@ func (s *Store) IndexStale(ctx context.Context, generation string) (bool, error)
 
 var _ api.Provider = (*Store)(nil)
 
-func (s *Store) refreshStale(snap api.Snapshot) api.Snapshot {
+func (s *Store) refreshStale(snap api.Snapshot, now func() time.Time) api.Snapshot {
 	var notes []api.Note
 	for i, note := range snap.Notes {
 		stamp, ok := note.Metadata["stale_after"].(string)
@@ -784,7 +802,7 @@ func (s *Store) refreshStale(snap api.Snapshot) api.Snapshot {
 			continue
 		}
 		at, err := time.Parse(time.RFC3339Nano, stamp)
-		stale := err == nil && !s.now().Before(at)
+		stale := err == nil && !now().Before(at)
 		if stale != note.Stale {
 			if notes == nil {
 				notes = append([]api.Note(nil), snap.Notes...)

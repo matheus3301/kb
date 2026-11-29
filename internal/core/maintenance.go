@@ -51,16 +51,28 @@ func health(snap api.Snapshot) []api.Diagnostic {
 }
 
 // Validate keeps format/policy findings separate from static health advisories.
-func (s *Store) Validate(ctx context.Context, profile string) (api.ValidationReport, error) {
+func (s *Store) Validate(ctx context.Context, request api.ValidationRequest) (api.ValidationReport, error) {
+	profile := request.Profile
 	if profile == "" {
 		profile = "okf"
 	}
 	if profile != "okf" && profile != "health" {
 		return api.ValidationReport{}, fault("INVALID_INPUT", "validation profile must be okf or health")
 	}
+	var inventory *healthInventory
+	if request.Review {
+		if profile != "health" {
+			return api.ValidationReport{}, fault("INVALID_INPUT", "review requires the health validation profile")
+		}
+		inventory = &healthInventory{invalid: make(map[string]string)}
+	}
+	var invalidRevisions map[string]string
+	if inventory != nil {
+		invalidRevisions = inventory.invalid
+	}
 	var report api.ValidationReport
 	err := s.locked(ctx, func(r *os.Root) error {
-		snap, err := s.snapshot(ctx, r)
+		snap, err := s.snapshotWithHealthInventory(ctx, r, inventory)
 		if err != nil {
 			return err
 		}
@@ -77,7 +89,12 @@ func (s *Store) Validate(ctx context.Context, profile string) (api.ValidationRep
 			}
 			ds = append(ds, health(snap)...)
 		}
-		report = validationReport(profile, snap.Generation, ds, snap.Files)
+		report = validationReport(profile, snap.Generation, ds, snap.Files, invalidRevisions)
+		report.Strict = request.Strict
+		if inventory != nil {
+			report.Review, err = s.healthReview(ctx, snap, *inventory, healthReviewLimits)
+			return err
+		}
 		return nil
 	})
 	return report, err
@@ -225,7 +242,7 @@ func (s *Store) Export(ctx context.Context, destination string) (api.ExportResul
 		manifest := struct {
 			api.ExportResult
 			Report api.ValidationReport
-		}{result, validationReport("okf", snap.Generation, snap.Diagnostics, snap.Files)}
+		}{result, validationReport("okf", snap.Generation, snap.Diagnostics, snap.Files, nil)}
 		raw, err := json.MarshalIndent(manifest, "", "  ")
 		if err != nil {
 			return err

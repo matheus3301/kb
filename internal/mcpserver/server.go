@@ -17,13 +17,13 @@ import (
 // All requests retain the root captured by the supplied adapter.
 func New(a *Adapter, version string) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "kb", Version: version}, &mcp.ServerOptions{Instructions: instructions(a.ReadOnly), PageSize: api.DefaultHits, Capabilities: &mcp.ServerCapabilities{}})
-	inputs := map[string]any{"status": struct{}{}, "list": api.SearchRequest{}, "search": api.SearchRequest{}, "read": api.ReadRequest{}, "context": api.ContextRequest{}, "create": SingleInput{}, "patch": SingleInput{}, "move": SingleInput{}, "apply": api.Plan{}, "validate": ValidateInput{}, "backup": api.BackupInput{}, "restore": api.RestoreInput{}}
+	inputs := map[string]any{"status": struct{}{}, "list": api.SearchRequest{}, "search": api.SearchRequest{}, "read": api.ReadRequest{}, "context": api.ContextRequest{}, "create": SingleInput{}, "patch": SingleInput{}, "move": SingleInput{}, "apply": api.Plan{}, "validate": api.ValidationRequest{}, "backup": api.BackupInput{}, "restore": api.RestoreInput{}}
 	for _, name := range []string{"status", "list", "search", "read", "context", "create", "patch", "move", "apply", "validate", "backup", "restore"} {
 		if a.ReadOnly && IsWrite(name) {
 			continue
 		}
 		closed := false
-		s.AddTool(&mcp.Tool{Name: "kb_" + name, Description: description(name), InputSchema: inputSchema(name, inputs[name]), OutputSchema: outputSchema(), Annotations: &mcp.ToolAnnotations{ReadOnlyHint: !IsWrite(name), IdempotentHint: name != "backup" && name != "restore", OpenWorldHint: &closed}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+		s.AddTool(&mcp.Tool{Name: "kb_" + name, Description: description(name), InputSchema: inputSchema(name, inputs[name]), OutputSchema: outputSchema(name), Annotations: &mcp.ToolAnnotations{ReadOnlyHint: !IsWrite(name), IdempotentHint: name != "backup" && name != "restore", OpenWorldHint: &closed}}, func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			return toolResult(a.Call(ctx, name, req.Params.Arguments)), nil
 		})
 	}
@@ -118,9 +118,9 @@ func ResourcePath(uri string) (string, error) {
 
 // Schema objects are closed at every DTO boundary. Metadata remains extensible
 // because unknown knowledge metadata is part of the public domain contract.
-func schema(t reflect.Type) map[string]any {
+func schema(t reflect.Type, input bool) map[string]any {
 	if t.Kind() == reflect.Pointer {
-		return schema(t.Elem())
+		return schema(t.Elem(), input)
 	}
 	switch t.Kind() {
 	case reflect.Struct:
@@ -129,7 +129,7 @@ func schema(t reflect.Type) map[string]any {
 		for i := 0; i < t.NumField(); i++ {
 			f := t.Field(i)
 			if f.Anonymous {
-				embedded := schema(f.Type)
+				embedded := schema(f.Type, input)
 				for k, v := range embedded["properties"].(map[string]any) {
 					props[k] = v
 				}
@@ -144,7 +144,7 @@ func schema(t reflect.Type) map[string]any {
 			if name == "" {
 				name = f.Name
 			}
-			props[name] = schema(f.Type)
+			props[name] = schema(f.Type, input)
 			if !strings.Contains(tag, "omitempty") {
 				required = append(required, name)
 			}
@@ -153,9 +153,17 @@ func schema(t reflect.Type) map[string]any {
 	case reflect.Map:
 		return map[string]any{"type": "object", "additionalProperties": true}
 	case reflect.Slice:
-		return map[string]any{"type": "array", "items": schema(t.Elem()), "maxItems": api.MaxOperations}
+		s := map[string]any{"type": "array", "items": schema(t.Elem(), input)}
+		if input {
+			s["maxItems"] = api.MaxOperations
+		}
+		return s
 	case reflect.String:
-		return map[string]any{"type": "string", "maxLength": api.MaxNoteBytes}
+		s := map[string]any{"type": "string"}
+		if input {
+			s["maxLength"] = api.MaxNoteBytes
+		}
+		return s
 	case reflect.Bool:
 		return map[string]any{"type": "boolean"}
 	case reflect.Int:
@@ -166,7 +174,7 @@ func schema(t reflect.Type) map[string]any {
 }
 
 func inputSchema(action string, input any) map[string]any {
-	s := schema(reflect.TypeOf(input))
+	s := schema(reflect.TypeOf(input), true)
 	describeFields(s)
 	p := s["properties"].(map[string]any)
 	for name, max := range map[string]int{"query": api.MaxQueryRunes, "limit": api.MaxHits, "max_tokens": api.MaxContextTokens, "max_bytes": api.MaxReadBytes} {
@@ -196,4 +204,14 @@ func inputSchema(action string, input any) map[string]any {
 		s["required"] = []string{}
 	}
 	return s
+}
+
+func validationOutputSchema() map[string]any {
+	data := schema(reflect.TypeFor[api.ValidationReport](), false)
+	data["description"] = "Format and policy diagnostics with conformance, cleanliness, counts and generation. Health adds advisories. With review=true, inspect the versioned source groups, separate expiry and completion limits."
+	review := data["properties"].(map[string]any)["review"].(map[string]any)
+	review["description"] = "Opt-in, read-only basis evidence from the same scoped validation snapshot. A mismatch records a byte difference. Indirect candidates are review leads. Completion describes analysis and output caps."
+	version := review["properties"].(map[string]any)["schema_version"].(map[string]any)
+	version["const"] = api.HealthReviewSchemaVersion
+	return data
 }
