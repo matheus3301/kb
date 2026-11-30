@@ -166,6 +166,7 @@ kb read 03_Resources/decisions.md --include-links
 kb read 03_Resources/decisions.md --section "Project decisions"
 kb read 03_Resources/decisions.md --line-start 1 --line-end 5 --raw
 kb context "project decisions" --max-tokens 1000 --max-bytes 16384 --include-links
+kb context "Which timeout applies to the client handshake?" --prefix projects/example --retrieval lexical
 kb links 03_Resources/decisions.md --direction both
 ```
 
@@ -177,10 +178,18 @@ still returns an envelope. The current response carries Markdown source in
 `data.markdown` and its exact `data.note.revision`; it is not rendered HTML.
 
 `context QUERY` accepts the shared filters and `--max-tokens`, `--max-bytes`,
-`--include-links`. It does not accept `--limit`, `--cursor`, or `--literal`.
+`--include-links`, and `--retrieval`. It does not accept `--limit`, `--cursor`,
+or `--literal`. Default `strict` requires every distinct lexical query term.
 Inspect `text`, `sources` (paths, revisions, headings, lines), `estimated_tokens`,
 `estimator`, `truncated`, and `omitted`. Token counts are estimates. Preserve
 citations and report omissions when using excerpts to answer.
+
+Explicit `--retrieval lexical` returns up to three candidate paths in
+`data.discovery.candidates` with no excerpts. Use `read` to confirm scope,
+qualifiers, currency, and whether a candidate supports the answer. Keep the
+same project prefix. `truncated` marks incomplete discovery due to the term,
+candidate, or byte limit. `discovery.degraded` marks incomplete inventory.
+Lexical discovery does not accept `--include-links`.
 
 `links PATH --direction both|incoming|outgoing` inspects resolved and unresolved
 references. `read --include-links` provides a bounded incoming/outgoing
@@ -310,10 +319,42 @@ kb export ./example-export
 | `validate --profile okf` | Check format/policy conformance; no semantic certification. |
 | `validate --profile health` | Add structural, link, and synthesis-dependency findings. |
 | `validate --profile health --strict` | Exit 1 for any error or warning; inspect `clean` and diagnostic counts. |
+| `validate --profile health --review --json` | Group local dependency evidence by source, with indirect candidates and expiry in separate lists. |
 | `maintain` | Preview managed navigation by default; `--apply` publishes it, preserving manual content. |
 | `index rebuild` | Rebuild disposable derived search state. |
 | `recover` | Inspect with `--dry-run`, then recover a pending journal when authorized. |
 | `export DESTINATION` | Export a validated scoped snapshot with inclusion/exclusion manifest. |
+
+For a [source review](interfaces.md#health-review) on an explicit collection:
+
+```sh
+kb --root ./example-knowledge validate --profile health --review --json
+```
+
+Inspect both `data.review.completion` flags and its reasons. A source hash
+mismatch identifies a byte difference, including comment-only changes. Read the
+actual evidence before deciding whether a synthesis needs an edit.
+
+```sh
+kb --root ./example-knowledge read source.md --json
+kb --root ./example-knowledge read synthesis.md --json
+```
+
+If authorized to propose a grounded change, author `reviewed-plan.json`
+separately. Use the synthesis's current `data.note.revision` as the patch
+`expected_revision`. Record the source revision in `metadata_patch.basis_revisions`
+only after reconciling the claim with that source. Preserve other dependencies.
+Include the intended body edits, actual actor, summary and idempotency key.
+
+```sh
+kb --root ./example-knowledge apply --input reviewed-plan.json --dry-run --json
+```
+
+Inspect the diffs and any managed index or log changes. If preview or apply
+returns `REVISION_CONFLICT`, reread the current source and dependent, reconcile
+the edit, and preview a revised plan with a new key. Preview reserves nothing.
+Apply without `--dry-run` only after reviewing the plan and confirming authority
+to publish it.
 
 A pending journal blocks reads with `RECOVERY_REQUIRED`. Prepared recovery rolls
 back; committed recovery rolls forward. A new note mutation can auto-recover;

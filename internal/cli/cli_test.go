@@ -59,8 +59,8 @@ func (f *fixture) Context(_ context.Context, _ api.ContextRequest) (api.ContextR
 func (f *fixture) Links(context.Context, string, string) ([]api.Link, error) {
 	return []api.Link{}, f.fail
 }
-func (f *fixture) Validate(_ context.Context, p string) (api.ValidationReport, error) {
-	return api.ValidationReport{Profile: p, Generation: "generation", Conformant: f.conformant}, f.fail
+func (f *fixture) Validate(_ context.Context, request api.ValidationRequest) (api.ValidationReport, error) {
+	return api.ValidationReport{Profile: request.Profile, Strict: request.Strict, Generation: "generation", Conformant: f.conformant}, f.fail
 }
 func (f *fixture) Rebuild(ctx context.Context) (api.Status, error) { return f.Status(ctx) }
 func (f *fixture) Export(_ context.Context, d string) (api.ExportResult, error) {

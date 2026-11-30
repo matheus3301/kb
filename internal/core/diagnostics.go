@@ -51,7 +51,7 @@ func enrichDiagnostic(d api.Diagnostic) api.Diagnostic {
 	return d
 }
 
-func validationReport(profile, generation string, diagnostics []api.Diagnostic, files map[string][]byte) api.ValidationReport {
+func validationReport(profile, generation string, diagnostics []api.Diagnostic, files map[string][]byte, invalidRevisions map[string]string) api.ValidationReport {
 	report := api.ValidationReport{Profile: profile, Generation: generation, Diagnostics: make([]api.Diagnostic, 0, len(diagnostics))}
 	for _, finding := range diagnostics {
 		d := enrichDiagnostic(finding)
@@ -61,6 +61,9 @@ func validationReport(profile, generation string, diagnostics []api.Diagnostic, 
 		report.Diagnostics = append(report.Diagnostics, d)
 		if d.Severity == "error" {
 			report.Summary.Errors++
+			if invalidRevisions != nil && d.Revision != "" {
+				invalidRevisions[d.Path] = d.Revision
+			}
 		} else {
 			report.Summary.Warnings++
 		}

@@ -42,8 +42,8 @@ func (b *backend) Context(context.Context, api.ContextRequest) (api.ContextResul
 func (b *backend) Links(context.Context, string, string) ([]api.Link, error) {
 	return []api.Link{}, b.fail
 }
-func (b *backend) Validate(_ context.Context, p string) (api.ValidationReport, error) {
-	return api.ValidationReport{Profile: p, Generation: "g", Conformant: true}, b.fail
+func (b *backend) Validate(_ context.Context, request api.ValidationRequest) (api.ValidationReport, error) {
+	return api.ValidationReport{Profile: request.Profile, Strict: request.Strict, Generation: "g", Conformant: true}, b.fail
 }
 func (b *backend) Rebuild(ctx context.Context) (api.Status, error) { return b.Status(ctx) }
 func (b *backend) Export(context.Context, string) (api.ExportResult, error) {

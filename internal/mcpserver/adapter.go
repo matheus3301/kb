@@ -25,7 +25,7 @@ type Reader interface {
 	Read(context.Context, api.ReadRequest) (api.ReadResult, error)
 	Context(context.Context, api.ContextRequest) (api.ContextResult, error)
 	Links(context.Context, string, string) ([]api.Link, error)
-	Validate(context.Context, string) (api.ValidationReport, error)
+	Validate(context.Context, api.ValidationRequest) (api.ValidationReport, error)
 	Rebuild(context.Context) (api.Status, error)
 	Export(context.Context, string) (api.ExportResult, error)
 }
@@ -66,10 +66,6 @@ type SingleInput struct {
 	DryRun         bool   `json:"dry_run,omitempty"`
 }
 
-type ValidateInput struct {
-	Profile string `json:"profile,omitempty"`
-	Strict  bool   `json:"strict,omitempty"`
-}
 type LinksInput struct {
 	Path      string `json:"path"`
 	Direction string `json:"direction,omitempty"`
@@ -376,16 +372,11 @@ func (a *Adapter) dispatch(ctx context.Context, action string, raw []byte) (any,
 		}
 		return a.Reader.Links(ctx, r.Path, r.Direction)
 	case "validate":
-		var r ValidateInput
+		var r api.ValidationRequest
 		if err := Decode(raw, &r); err != nil {
 			return nil, err
 		}
-		if r.Profile == "" {
-			r.Profile = "okf"
-		}
-		report, err := a.Reader.Validate(ctx, r.Profile)
-		report.Strict = r.Strict
-		return report, err
+		return a.Reader.Validate(ctx, r)
 	case "export":
 		var r ExportInput
 		if err := Decode(raw, &r); err != nil {

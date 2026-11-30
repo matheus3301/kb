@@ -14,11 +14,36 @@ synthesis-dependency findings. A validation request may succeed (`ok: true`) wit
 `summary.errors/warnings`; `--strict` exits 1 for warnings too. For a degraded
 collection, follow [Repair](repair.md) to correct notes in bounded batches.
 
-Review outdated synthesis by reading its claims and current source notes. Changed
-basis revisions and stale timestamps flag a review need; they do not prove the
-claim false. Reading and evidence evaluation are required to resolve a
-contradiction. Neither validation nor maintenance certifies semantic truth or
-renews verification.
+## Review a source change
+
+Use the read-only review when a source may have changed or a note reports an
+outdated basis. Point it at the configured collection.
+
+```sh
+kb --root ./example-kb validate --profile health --review --json
+```
+
+Start with `data.review.completion.analysis_complete`,
+`output_complete`, and `reasons`. Report any limits before drawing conclusions
+about the full set of affected notes. Use `data.review.sources` to find the
+source and its observed revision if available. Inspect each direct dependent's
+evidence for the recorded source revision and reason. An observed mismatch
+establishes a byte change.
+Treat `missing` as scoped absence and `unexamined` as a gap in coverage.
+Check `observation_gaps` for dependency declarations the review could not use.
+
+Treat indirect dependents as candidates for a focused review. Use
+`temporal_review` to find notes due for review by date. Read the current source,
+the affected note, and relevant supporting evidence before deciding whether a
+claim or its provenance needs to change.
+
+For an authorized, evidence-backed correction, follow [Writing](writing.md)
+to prepare a separate revision-checked plan. Use the dependent's current
+`data.note.revision` as `expected_revision` and record the source's current
+revision in `basis_revisions` only after reconciling the claim. Preserve other
+dependencies. Run `kb apply --dry-run --input reviewed-plan.json` on the same
+root and inspect the diff. On a revision conflict, reread and reconcile the
+source and the dependent before proposing a new plan.
 
 ## Navigation versus search state
 

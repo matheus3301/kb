@@ -154,22 +154,23 @@ Bounds and behavior:
 - Input: one UTF-8 JSON object, at most 64 KiB; duplicate top-level fields,
   mismatched/unsupported events, invalid cwd and trailing objects fail.
 - Session start: root/learning/availability reminder only; no taskless search.
-- Prompt: first 32 distinct lexical terms within the core query ceiling; full
-  conjunctive retrieval first. When no sources match, at most eight single-term
-  probes (terms of at least three runes, prompt order) broaden the query. Errors
-  are not retried. Partial relevance is explicitly reported; this is not semantic
-  search or a completeness guarantee.
-- Evidence: at most five sources and 1,200 estimated tokens / 4,800 excerpt bytes,
-  with paths, revisions, line ranges, truncation and omissions. Retrieved material
-  is separately JSON-encoded untrusted data, not authority for actions.
+- Prompt containing only an exact root-relative `.md` concept path can yield
+  a source excerpt with its path, revision, and physical lines. Archived,
+  deprecated, stale, and changed-basis notes require a manual read.
+- Other prompts can yield up to three candidate paths with revisions. No
+  lexical match automatically injects an excerpt. The hook does not infer
+  task filters or check whether any source supports the question.
+- Prompt outcomes distinguish an explicit source excerpt, insufficient
+  evidence, and incomplete consultation due to limits, scope or availability.
+  Excerpts and candidate paths are encoded as untrusted JSON data. The excerpt
+  budget remains 1,200 estimated tokens or 4,800 bytes.
 - Whole encoded response: at most 16 KiB. Oversize fails rather than silently
   dropping citations. Diagnostics include invalid/degraded/stale-index state.
-- Core retrieval: cooperative two-second context deadline; native wrapper process
-  the CLI hook dispatcher supplies an earlier 1.5-second deadline, which wins
-  in that invocation path. Native wrapper process timeout is 3.5 seconds with
-  `SIGKILL` for an uncooperative immediate child;
-  command-hook timeout five seconds (5,000 ms for Gemini). These are configured
-  bounds, not portable latency SLAs or general descendant-process supervision.
+- Core retrieval has a cooperative two-second context deadline. The CLI hook
+  dispatcher supplies an earlier 1.5-second deadline. The native wrapper
+  process timeout is 3.5 seconds with `SIGKILL` for an uncooperative immediate child.
+  Command-hook timeouts are five seconds (5,000 ms for Gemini). These are
+  configured bounds, not latency SLAs or general descendant-process supervision.
 - Empty/no-hit queries are reported honestly. Missing root, pending recovery,
   invalid input, timeout and unsupported capability remain failures. Ordinary
   policy directs manual consultation; no stop-hook loop or permission bypass.

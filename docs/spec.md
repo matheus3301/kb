@@ -413,6 +413,11 @@ Health warnings do not block writes solely because they exist. For non-Markdown
 local assets, health checks only scoped regular-file presence without following
 symlinks, reading/indexing asset bytes or validating asset fragments.
 
+Health accepts opt-in `--review` for a [versioned source review](interfaces.md#health-review).
+It groups local basis evidence from the validation snapshot. It reports direct
+findings, bounded indirect candidates and temporal expiry separately. A revision
+mismatch establishes a byte difference. It does not establish a contradiction.
+
 The agent analyzes contradictions, conceptual gaps, and research questions using
 exposed context and relationships. The core does not claim BM25, link counts,
 or an infallible LLM prove semantic consistency. A review produces a report with
@@ -440,6 +445,7 @@ diagnostics. MCP stdio stdout contains only protocol messages.
 | `kb archive PATH --input request.json` | Shortcut for moving to the Archive category. |
 | `kb apply --input plan.json --dry-run` | Validate and plan creations, patches, and moves; without dry-run, apply a transaction. |
 | `kb validate --profile okf` | Normative diagnostics with separate policies. |
+| `kb validate --profile health --review --json` | Add bounded, read-only source-grouped basis evidence and separate expiry. |
 | `kb index rebuild` | Rebuild the search cache without changing notes. |
 | `kb maintain --dry-run` | Show index, link, and log repairs; apply only with `--apply`. |
 | `kb recover --dry-run` | Preview pending recovery; `kb recover` performs it explicitly. |
@@ -518,6 +524,17 @@ answers. It respects a global byte limit and estimated token budget; identifies
 the estimator, truncation, and omitted items. Optional relationships are limited
 to one hop. Do not fill context with indexes and logs merely because they
 contain many keywords.
+
+Strict context remains the default and requires every distinct lexical query
+term. Explicit `--retrieval lexical` (`retrieval: "lexical"` in MCP) returns
+candidate metadata only under the same filters and budgets. Discovery ignores
+common English and Portuguese function words and uses at most six distinct
+terms in query order. A candidate must match at least two retained terms.
+Return up to three candidates by coverage, current before stale, changed-basis
+or historical within equal coverage, then by path. Discovery does not infer
+scope, translate, follow links, or certify support for an answer. The
+[synthetic source-discovery evaluation](qa/context-discovery.md) tracks this
+opt-in behavior separately from the strict retrieval baseline.
 
 External updates must become visible after a freshness check. No daemon is
 required. The runtime rereads scoped bytes with bounded workers
@@ -703,12 +720,12 @@ transports must reuse the core and declare authentication requirements separatel
 | `kb_list` | folder/category, cursor, limit | Paginated inventory. |
 | `kb_search` | query, filters, cursor, limit | Structured hits. |
 | `kb_read` | path, section/range, optional relationships | Source, revision, and bounded neighborhood. |
-| `kb_context` | query, filters, budget | Bounded citable excerpts. |
+| `kb_context` | query, filters, budget, optional retrieval mode | Bounded citable excerpts by default or explicit candidate paths. |
 | `kb_create` | explicit path, type, body, metadata, summary, key | Receipt and revision. |
 | `kb_patch` | path, expected_revision, edits, summary, key | Summarized diff and new revision. |
 | `kb_move` | path, destination, expected_revision, summary, key | Mapping and changed links. |
 | `kb_apply` | operations, summary, key, actor, dry_run | Plan or coordinated-application receipt. |
-| `kb_validate` | scope and okf/health profile | Report with distinct layers. |
+| `kb_validate` | `profile`, `strict`, and optional `review` for health | Validation report and optional source review. |
 | `kb_backup` | confined archive path | Archive manifest revision, file and byte counts. |
 | `kb_restore` | confined archive and new destination | Restored destination and verified manifest revision/counts; active server root unchanged. |
 
