@@ -17,7 +17,7 @@ the reference needed for the operation; all references ship with this skill.
 | Review or record a decision | [Decisions](references/decisions.md) |
 | Record learning, correct a note, move/archive, coordinate edits | [Writing](references/writing.md) |
 | Adopt an existing collection, diagnose lint, repair in batches | [Repair](references/repair.md) |
-| Review health, maintain navigation, recover, export, back up/restore | [Maintenance](references/maintenance.md) |
+| Review changed sources and dependent notes, maintain navigation, recover, export, back up/restore | [Maintenance](references/maintenance.md) |
 | Interpret CLI JSON, errors, or budgets | [Results](references/results.md) |
 
 ## Establish scope
