@@ -58,8 +58,10 @@ PARA navigation. Initialization is separate from importing a legacy collection,
 installing a skill, and registering MCP; none happens implicitly.
 
 `status` reports root, generation, note/invalid counts, diagnostics, excluded
-paths, degraded inventory, and derived-index staleness. `version` reports build
-version and commit; Go source installs can report `dev`/`unknown`.
+paths, degraded inventory, and whether the disposable generation marker is
+missing or out of date (`index_stale`). The marker does not affect search,
+context, or read, which use current scoped Markdown snapshots. `version`
+reports build version and commit; Go source installs can report `dev`/`unknown`.
 
 ## Agent integration lifecycle
 
@@ -321,7 +323,7 @@ kb export ./example-export
 | `validate --profile health --strict` | Exit 1 for any error or warning; inspect `clean` and diagnostic counts. |
 | `validate --profile health --review --json` | Group local dependency evidence by source, with indirect candidates and expiry in separate lists. |
 | `maintain` | Preview managed navigation by default; `--apply` publishes it, preserving manual content. |
-| `index rebuild` | Rebuild disposable derived search state. |
+| `index rebuild` | Explicitly refresh the disposable generation marker when needed. Requires writes; changes no note contents. |
 | `recover` | Inspect with `--dry-run`, then recover a pending journal when authorized. |
 | `export DESTINATION` | Export a validated scoped snapshot with inclusion/exclusion manifest. |
 

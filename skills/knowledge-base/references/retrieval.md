@@ -11,9 +11,10 @@ kb status
 kb list --limit 10
 ```
 
-Inspect `data.root`, diagnostics, `degraded`, `index_stale`, and the response's
-`meta`/`warnings`. Do not silently initialize, change roots, or rebuild state to
-hide an access problem. Keep the selected CLI root consistent across calls.
+Inspect `data.root`, inventory diagnostics, `degraded`, and `warnings`. Search,
+context, and read use snapshots of current scoped Markdown; search builds its
+index in memory. A missing or out-of-date cache marker does not make consultation
+incomplete. Do not change roots, initialize, or rebuild state to fix access.
 
 ## Search narrowly, then expand
 
@@ -80,8 +81,12 @@ Use `--retrieval lexical` only to discover leads when focused searches miss.
 It returns candidate paths and revisions without excerpt text. Partial
 matches can omit qualifiers. Read the candidate before citing it. If a hook
 reports insufficient evidence, continue with a focused query and source read.
-If it reports incomplete consultation, name the limitation and resolve it when
-possible. If no source supports the full question after consultation, say so.
+If it reports incomplete consultation, name the actual reason: a term,
+candidate, or byte budget, degraded inventory, uncertain scope, a collection
+change during consultation, or unavailable results. Narrow and retry within
+the same scope when useful, then read the relevant source. An explicit path
+preview can be refused or truncated; check that path and use a focused `read`
+if it is in scope. If no source supports the full question, say so.
 
 ## Evaluate and finish
 

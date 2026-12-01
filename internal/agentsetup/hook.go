@@ -168,7 +168,7 @@ func HookContextMode(ctx context.Context, root, event string, request HookReques
 	} else if learning == "off" {
 		routing += "Use --read-only for CLI data calls; do not write notes or log.\n"
 	}
-	routing += fmt.Sprintf("Consultation status: degraded=%t index_stale=%t invalid=%d.\n", status.Degraded, status.IndexStale, status.Invalid)
+	routing += fmt.Sprintf("Collection inventory: degraded=%t invalid=%d.\n", status.Degraded, status.Invalid)
 	if event == "SessionStart" {
 		return routing + "Session reminder only; no task query was searched.\n", nil
 	}
@@ -200,7 +200,14 @@ func HookContextMode(ctx context.Context, root, event string, request HookReques
 	text := routing + "Consultation outcome: insufficient evidence. No source excerpt was selected for this question." + followUp
 	switch {
 	case result.Truncated:
-		text = incomplete(fmt.Sprintf("Discovery reached a term, candidate or byte limit (term limit reached=%t, known candidates omitted=%d).", result.Discovery.TermLimitReached, result.Omitted))
+		var reason string
+		if result.Discovery.TermLimitReached {
+			reason = "Discovery reached its term budget; some query terms were not used."
+		}
+		if result.Omitted > 0 {
+			reason += fmt.Sprintf(" Discovery omitted %d known matches due to its candidate or byte budget.", result.Omitted)
+		}
+		text = incomplete(strings.TrimSpace(reason))
 	case multipleCandidateFolders(candidates):
 		text = incomplete("Candidate paths span folders and the task's project scope was not determined.")
 	}
