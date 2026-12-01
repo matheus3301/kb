@@ -166,8 +166,8 @@ Bounds and behavior:
   budget remains 1,200 estimated tokens or 4,800 bytes.
 - Whole encoded response: at most 16 KiB. Oversize fails rather than silently
   dropping citations. Diagnostics report degraded inventory and invalid-file
-  counts, not cache-marker staleness. A missing or stale `.kb/cache/generation`
-  does not limit consultation; the hook never rebuilds it.
+  counts. The hook neither reads nor rebuilds `.kb/cache/generation`; a
+  missing, stale, or unreadable marker does not limit consultation.
 - Core retrieval has a cooperative two-second context deadline. The CLI hook
   dispatcher supplies an earlier 1.5-second deadline. The native wrapper
   process timeout is 3.5 seconds with `SIGKILL` for an uncooperative immediate child.

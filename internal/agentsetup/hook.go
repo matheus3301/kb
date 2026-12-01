@@ -155,7 +155,7 @@ func HookContextMode(ctx context.Context, root, event string, request HookReques
 	if err != nil {
 		return "", err
 	}
-	status, err := store.Status(ctx)
+	status, err := store.InventoryStatus(ctx)
 	if err != nil {
 		return "", err
 	}

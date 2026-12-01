@@ -743,15 +743,37 @@ func (s *Store) category(p string) string {
 	}
 	return ""
 }
-func statusOf(root string, snap api.Snapshot) api.Status {
+// InventoryStatus describes the scoped Markdown snapshot without cache metadata.
+type InventoryStatus struct {
+	Generation string
+	Invalid    int
+	Degraded   bool
+}
+
+func inventoryStatusOf(snap api.Snapshot) InventoryStatus {
 	invalid := map[string]bool{}
 	for _, d := range snap.Diagnostics {
 		if d.Layer == "conformance_errors" || d.Layer == "policy_findings" {
 			invalid[d.Path] = true
 		}
 	}
+	return InventoryStatus{Generation: snap.Generation, Invalid: len(invalid), Degraded: snap.Degraded}
+}
+
+// InventoryStatus inspects current scoped Markdown without reading the cache
+// marker or building a relationship graph.
+func (s *Store) InventoryStatus(ctx context.Context) (InventoryStatus, error) {
+	snap, err := s.readSnapshot(ctx)
+	if err != nil {
+		return InventoryStatus{}, err
+	}
+	return inventoryStatusOf(snap), nil
+}
+
+func statusOf(root string, snap api.Snapshot) api.Status {
+	inventory := inventoryStatusOf(snap)
 	excluded := []string{"operational directories", "dependency directories", "agent directories", "out-of-scope files", "non-Markdown source artifacts"}
-	return api.Status{Root: root, Generation: snap.Generation, Notes: len(snap.Notes), Invalid: len(invalid), Degraded: snap.Degraded, IndexStale: true, Diagnostics: append([]api.Diagnostic(nil), snap.Diagnostics...), Excluded: excluded}
+	return api.Status{Root: root, Generation: inventory.Generation, Notes: len(snap.Notes), Invalid: inventory.Invalid, Degraded: inventory.Degraded, IndexStale: true, Diagnostics: append([]api.Diagnostic(nil), snap.Diagnostics...), Excluded: excluded}
 }
 func (s *Store) Status(ctx context.Context) (api.Status, error) {
 	var out api.Status

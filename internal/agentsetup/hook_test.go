@@ -224,6 +224,47 @@ func TestHookRetrievesCitableReadOnlyContext(t *testing.T) {
 	}
 }
 
+func TestHookReadsFreshSourceWithOversizeCacheMarker(t *testing.T) {
+	root := syntheticHookBase(t)
+	ctx := context.Background()
+	const markerPath = ".kb/cache/generation"
+	marker := strings.Repeat("x", 2048)
+	if err := os.MkdirAll(filepath.Join(root, filepath.Dir(markerPath)), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, markerPath), []byte(marker), 0600); err != nil {
+		t.Fatal(err)
+	}
+	const editedLine = "The revised synthetic threshold is seven."
+	editedNote := []byte("---\ntype: Reference\n---\n" + editedLine + "\n")
+	if err := os.WriteFile(filepath.Join(root, "alpha-0.md"), editedNote, 0600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := core.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var domain *api.DomainError
+	if _, err := store.Status(ctx); !errors.As(err, &domain) || domain.Code != "LIMIT_EXCEEDED" {
+		t.Fatalf("ordinary status must reject the oversize marker: %v", err)
+	}
+	text, err := HookContext(ctx, root, "UserPromptSubmit", HookRequest{Query: "alpha-0.md"}, "off")
+	if err != nil {
+		t.Fatal(err)
+	}
+	citation := fmt.Sprintf("[alpha-0.md:4-5 sha256:%x]", sha256.Sum256(editedNote))
+	if !strings.Contains(text, "outcome: source excerpt") || !strings.Contains(text, citation) || !strings.Contains(text, editedLine) {
+		t.Fatalf("hook omitted fresh source evidence: %s", text)
+	}
+	after, err := fs.ReadFile(os.DirFS(root), markerPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(after) != marker {
+		t.Fatal("hook modified the oversize cache marker")
+	}
+}
+
 func TestHookEmptyFailureAndCancellation(t *testing.T) {
 	root := syntheticHookBase(t)
 	for _, query := range []string{"", "unmatchablelexicaltoken", "alpha", "How can I get alpha?"} {
