@@ -743,6 +743,7 @@ func (s *Store) category(p string) string {
 	}
 	return ""
 }
+
 // InventoryStatus describes the scoped Markdown snapshot without cache metadata.
 type InventoryStatus struct {
 	Generation string
