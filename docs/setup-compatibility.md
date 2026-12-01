@@ -165,7 +165,9 @@ Bounds and behavior:
   Excerpts and candidate paths are encoded as untrusted JSON data. The excerpt
   budget remains 1,200 estimated tokens or 4,800 bytes.
 - Whole encoded response: at most 16 KiB. Oversize fails rather than silently
-  dropping citations. Diagnostics include invalid/degraded/stale-index state.
+  dropping citations. Diagnostics report degraded inventory and invalid-file
+  counts. The hook neither reads nor rebuilds `.kb/cache/generation`; a
+  missing, stale, or unreadable marker does not limit consultation.
 - Core retrieval has a cooperative two-second context deadline. The CLI hook
   dispatcher supplies an earlier 1.5-second deadline. The native wrapper
   process timeout is 3.5 seconds with `SIGKILL` for an uncooperative immediate child.

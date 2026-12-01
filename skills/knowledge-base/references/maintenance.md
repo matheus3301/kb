@@ -50,17 +50,19 @@ source and the dependent before proposing a new plan.
 ```sh
 kb maintain --dry-run
 kb maintain --apply
-kb index rebuild
+kb --root ./example-kb index rebuild
 ```
 
 `maintain` previews by default. It updates managed index regions and associated
 bookkeeping while preserving manual content. Inspect its changes before applying
 under the task's write authorization. It does not synthesize new knowledge.
 
-`index rebuild` rebuilds disposable search state. It is a write-class operation,
-but does not replace semantic review or repair malformed source files. Fresh
-inventory and source revisions remain authoritative. Do not delete operational
-journal/receipt files as if they were the search cache.
+`kb --root ROOT index rebuild` is optional, explicit maintenance when needed.
+It requires writes to be enabled and updates only the disposable generation
+marker; it changes no note contents. Search, context, and read do not need a
+rebuild, even when the marker is missing or stale. A rebuild does not repair
+invalid notes or incomplete results. Do not delete operational journal or
+receipt files as if they were the search cache.
 
 ## Pending transaction
 
@@ -114,8 +116,8 @@ the last two with that same explicit root; restore never switches it implicitly.
 Both operations require writes enabled and have no dry-run. Archive/destination
 must be direct children of `.kb/backups`/`.kb/restores` respectively. Restore
 requires a nonexistent destination, refusing even an existing empty directory.
-It never overwrites a live base. Rebuild the disposable cache with `index rebuild`
-on the explicitly selected restored root when needed.
+It never overwrites a live base. There is no need to rebuild the cache to
+consult the restored collection.
 
 Backup preserves exact regular-file bytes throughout the root, including
 out-of-scope notes/assets, `.kb/config.toml` and durable receipts. It excludes

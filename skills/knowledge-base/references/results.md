@@ -11,7 +11,16 @@ Diagnostics belong on stderr. Inspect these fields:
 | `schema_version` | Currently `kb.v1`; do not assume another shape is equivalent. |
 | `ok`, `data`, `error` | Success data or structured failure (`code`, `message`, optional `details`, `retryable`). |
 | `warnings` | Advisories, including incomplete/degraded results. |
-| `meta` | Root, generation, and derived-index staleness when available. |
+| `meta` | Root, snapshot generation, and disposable cache-marker status when available. |
+
+In a successful `status` response, `data.index_stale` reports whether
+`.kb/cache/generation` is missing or differs from the examined snapshot. The
+`status` command does its own marker check and can fail if that check fails.
+For other successful results, `meta.index_stale` can also stay `true` when
+the marker check fails; it does not mean retrieval used old Markdown.
+Neither flag calls for an automatic rebuild. Report actual limits from warnings,
+degraded inventory, truncation/omissions, or errors instead. Cache-marker
+status is separate from a stale cursor or note staleness.
 
 Use error codes, not message-string matching. Validation can return `ok: true`
 and `conformant: false`, with exit 1. Search success with warnings or context
