@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -207,7 +208,7 @@ func TestHookRetrievesCitableReadOnlyContext(t *testing.T) {
 	if !status.IndexStale || status.Generation == rebuilt.Generation {
 		t.Fatal("external edit must leave the rebuilt marker stale")
 	}
-	marker, err := os.ReadFile(filepath.Join(root, ".kb", "cache", "generation"))
+	marker, err := fs.ReadFile(os.DirFS(root), ".kb/cache/generation")
 	if err != nil {
 		t.Fatal(err)
 	}
