@@ -55,7 +55,7 @@ jobs:
       - id: toolchain
         working-directory: .
         run: python3 scripts/toolchain.py github-outputs
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.toolchain.outputs.node }}
           package-manager-cache: false
@@ -64,7 +64,7 @@ jobs:
           version: ${{ steps.toolchain.outputs.pnpm }}
           package_json_file: site/package.json
           run_install: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.toolchain.outputs.node }}
           cache: pnpm
@@ -125,7 +125,7 @@ jobs:
         with:
           go-version: ${{ steps.toolchain.outputs.go }}
           cache: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ steps.toolchain.outputs.node }}
       - run: make test fuzz acceptance
