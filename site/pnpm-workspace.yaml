@@ -1,3 +1,7 @@
 overrides:
   # Match the stable emnapi pair used by astro2tsx. Rolldown's WASI builds use a newer pair.
   "@napi-rs/wasm-runtime@1.2.4>@emnapi/runtime": "1.11.3"
+  # Remove when SVGO and css-select accept the fixed css-what release.
+  # See GHSA-4x64-245j-54h4 and GHSA-9j36-46c5-8qff.
+  "css-select@6.0.0>css-what": "8.1.0"
+  "svgo@4.1.0>css-what": "8.1.0"
