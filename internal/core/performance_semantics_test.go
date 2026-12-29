@@ -28,7 +28,7 @@ func FuzzWordNormalizationPreservesLexicalContract(f *testing.F) {
 	})
 }
 
-func TestLexicalASCIIWordsPreserveFoldingAndBoundaries(t *testing.T) {
+func TestLexicalWordsPreserveFoldingAndBoundaries(t *testing.T) {
 	for _, test := range []struct {
 		text    string
 		accents bool
@@ -39,6 +39,9 @@ func TestLexicalASCIIWordsPreserveFoldingAndBoundaries(t *testing.T) {
 		{"A\u0301 AÇÃO Straße İ ﬀ", true, []string{"a", "acao", "strasse", "i", "ff"}},
 		{"A\u0301 AÇÃO Straße İ ﬀ", false, []string{"á", "ação", "strasse", "i\u0307", "ff"}},
 		{"ASCII\xffUPPER \x80lowerCase", true, []string{"ascii", "upper", "lowercase"}},
+		{"\u2adc", false, []string{"\u0338"}},
+		{"a\u2adcb", false, []string{"a", "\u0338b"}},
+		{"a\u2adcb", true, []string{"a", "b"}},
 	} {
 		var actual []string
 		forEachToken(test.text, test.accents, func(token string) { actual = append(actual, token) })
