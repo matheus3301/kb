@@ -43,10 +43,13 @@ func tokens(s string, accents bool) []string {
 	return strings.FieldsFunc(fold(s, accents), func(r rune) bool { return !isWord(r) })
 }
 
-// Normalize before splitting because Unicode folding can change word boundaries.
+// Newlines remain separators after folding. Normalize each line before finding
+// any other word boundaries, which can change during Unicode normalization.
 func forEachToken(text string, accents bool, visit func(string)) {
-	for token := range strings.FieldsFuncSeq(fold(text, accents), func(r rune) bool { return !isWord(r) }) {
-		visit(token)
+	for line := range strings.SplitSeq(text, "\n") {
+		for token := range strings.FieldsFuncSeq(fold(line, accents), func(r rune) bool { return !isWord(r) }) {
+			visit(token)
+		}
 	}
 }
 func contains(set []string, v string) bool {
