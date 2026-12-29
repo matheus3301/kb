@@ -43,35 +43,10 @@ func tokens(s string, accents bool) []string {
 	return strings.FieldsFunc(fold(s, accents), func(r rune) bool { return !isWord(r) })
 }
 
-// Most words need only ASCII lowercasing. Their existing word boundaries cannot
-// change, so visit them without retokenizing. Full Unicode folding may expand
-// words; retain normalization and retokenization for every non-ASCII word.
+// Normalize before splitting because Unicode folding can change word boundaries.
 func forEachToken(text string, accents bool, visit func(string)) {
-	if !utf8.ValidString(text) {
-		for _, token := range tokens(text, accents) {
-			visit(token)
-		}
-		return
-	}
-	for word := range strings.FieldsFuncSeq(text, func(r rune) bool { return !isWord(r) }) {
-		ascii, upper := true, false
-		for i := 0; i < len(word); i++ {
-			if word[i] >= utf8.RuneSelf {
-				ascii = false
-				break
-			}
-			upper = upper || word[i] >= 'A' && word[i] <= 'Z'
-		}
-		if ascii {
-			if upper {
-				word = strings.ToLower(word)
-			}
-			visit(word)
-			continue
-		}
-		for token := range strings.FieldsFuncSeq(fold(word, accents), func(r rune) bool { return !isWord(r) }) {
-			visit(token)
-		}
+	for token := range strings.FieldsFuncSeq(fold(text, accents), func(r rune) bool { return !isWord(r) }) {
+		visit(token)
 	}
 }
 func contains(set []string, v string) bool {
