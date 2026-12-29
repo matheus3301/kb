@@ -42,6 +42,7 @@ func TestLexicalWordsPreserveFoldingAndBoundaries(t *testing.T) {
 		{"\u2adc", false, []string{"\u0338"}},
 		{"a\u2adcb", false, []string{"a", "\u0338b"}},
 		{"a\u2adcb", true, []string{"a", "b"}},
+		{"a\u2adcb\r\nAÇÃO\nz", false, []string{"a", "\u0338b", "ação", "z"}},
 	} {
 		var actual []string
 		forEachToken(test.text, test.accents, func(token string) { actual = append(actual, token) })
